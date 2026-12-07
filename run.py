@@ -1,0 +1,40 @@
+"""Every-15-minute collection run: coins first, then top wallets."""
+import json
+import os
+import sys
+import traceback
+from datetime import datetime, timezone
+
+from collector.coins import run_coins
+from collector.gecko import Gecko
+from collector.helius import Helius
+from collector.storage import save_state
+from collector.wallets import run_wallets
+
+
+def main():
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    key = os.environ.get("HELIUS_API_KEY")
+    gecko = Gecko()
+    helius = Helius(key) if key else None
+    summary = {"ts": now.isoformat(), "helius": bool(key)}
+    failures = 0
+    for name, fn in (("coins", lambda: run_coins(gecko, helius, now)),
+                     ("wallets", lambda: run_wallets(helius, now) if helius else {"skipped": "no HELIUS_API_KEY"})):
+        try:
+            summary[name] = fn()
+        except Exception:
+            failures += 1
+            summary[name] = {"error": traceback.format_exc(limit=3)}
+            traceback.print_exc()
+    summary["gecko_calls"], summary["gecko_errors"] = gecko.calls, gecko.errors
+    if helius:
+        helius.save_credits()
+        summary["helius_credits_month"], summary["helius_errors"] = helius.used, helius.errors
+    save_state("last_run", summary)
+    print(json.dumps(summary, indent=1))
+    return 1 if failures == 2 else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

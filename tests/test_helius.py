@@ -57,3 +57,16 @@ def test_credit_guard_blocks_over_limit(tmp_path, monkeypatch):
     h.used = H.CREDIT_LIMIT
     assert h.call("getHealth", []) is None
     assert h.blocked
+
+
+def test_credits_from_all_jobs_count_toward_limit(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(H, "credits_path", lambda: tmp_path / "credits.json")
+    month = H._month()
+    (tmp_path / "credits_seed.json").write_text(json.dumps({"month": month, "used": 300}))
+    (tmp_path / "credits.json").write_text(json.dumps({"month": month, "used": 200}))
+    h = H.Helius("KEY")
+    assert h.used == 500
+    h.used += 10
+    h.save_credits()
+    assert json.loads((tmp_path / "credits.json").read_text())["used"] == 210

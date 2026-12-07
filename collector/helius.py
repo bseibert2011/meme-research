@@ -1,5 +1,6 @@
 """Helius RPC client with pacing and a monthly credit guard (free plan: 1M credits, 10 req/s)."""
 import json
+import os
 import time
 from datetime import datetime, timezone
 
@@ -14,7 +15,16 @@ CREDIT_COST = {"getProgramAccounts": 10}  # everything we use costs 1
 
 
 def credits_path():
-    return STATE_DIR / "credits.json"
+    # the seed workflow writes its own file so the two jobs never edit the same file
+    return STATE_DIR / os.environ.get("CREDITS_FILE", "credits.json")
+
+
+def _read_used(path, month):
+    try:
+        d = json.loads(path.read_text())
+        return int(d.get("used", 0)) if d.get("month") == month else 0
+    except (ValueError, OSError):
+        return 0
 
 
 def _month():
@@ -37,20 +47,14 @@ class Helius:
         self.blocked = False
         self.errors = 0
         self.month = _month()
-        self.used = 0
-        p = credits_path()
-        if p.exists():
-            try:
-                d = json.loads(p.read_text())
-                if d.get("month") == self.month:
-                    self.used = int(d.get("used", 0))
-            except (ValueError, OSError):
-                pass
+        own = credits_path()
+        self.others = sum(_read_used(f, self.month) for f in own.parent.glob("credits*.json") if f != own)
+        self.used = self.others + _read_used(own, self.month)   # whole month, all jobs
 
     def save_credits(self):
         p = credits_path()
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"month": self.month, "used": self.used}))
+        p.write_text(json.dumps({"month": self.month, "used": self.used - self.others}))
 
     def call(self, method, params, tries=3):
         """JSON-RPC call. Returns `result` or None on failure / over budget."""
