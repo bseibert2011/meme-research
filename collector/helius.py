@@ -1,0 +1,136 @@
+"""Helius RPC client with pacing and a monthly credit guard (free plan: 1M credits, 10 req/s)."""
+import json
+import time
+from datetime import datetime, timezone
+
+import requests
+from solders.pubkey import Pubkey
+
+from collector.storage import STATE_DIR
+
+CREDIT_LIMIT = 850_000      # stop before the 1M free allowance
+MIN_GAP = 0.13              # ~7.5 requests/second
+CREDIT_COST = {"getProgramAccounts": 10}  # everything we use costs 1
+
+
+def credits_path():
+    return STATE_DIR / "credits.json"
+
+
+def _month():
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
+def is_wallet(address):
+    """True for normal wallets (on the ed25519 curve); False for pools/programs/PDAs."""
+    try:
+        return Pubkey.from_string(address).is_on_curve()
+    except Exception:
+        return False
+
+
+class Helius:
+    def __init__(self, api_key, session=None):
+        self.url = f"https://mainnet.helius-rpc.com/?api-key={api_key}"
+        self.s = session or requests.Session()
+        self._last = 0.0
+        self.blocked = False
+        self.errors = 0
+        self.month = _month()
+        self.used = 0
+        p = credits_path()
+        if p.exists():
+            try:
+                d = json.loads(p.read_text())
+                if d.get("month") == self.month:
+                    self.used = int(d.get("used", 0))
+            except (ValueError, OSError):
+                pass
+
+    def save_credits(self):
+        p = credits_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"month": self.month, "used": self.used}))
+
+    def call(self, method, params, tries=3):
+        """JSON-RPC call. Returns `result` or None on failure / over budget."""
+        if self.used >= CREDIT_LIMIT:
+            self.blocked = True
+            return None
+        for attempt in range(tries):
+            wait = MIN_GAP - (time.time() - self._last)
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.time()
+            self.used += CREDIT_COST.get(method, 1)
+            try:
+                r = self.s.post(self.url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                                timeout=30)
+            except requests.RequestException:
+                time.sleep(2 * (attempt + 1))
+                continue
+            if r.status_code == 429:
+                time.sleep(5 * (attempt + 1))
+                continue
+            if r.status_code != 200:
+                time.sleep(2 * (attempt + 1))
+                continue
+            try:
+                j = r.json()
+            except ValueError:
+                continue
+            if "error" in j:
+                # e.g. long-term storage misses; not worth retrying
+                self.errors += 1
+                return None
+            return j.get("result")
+        self.errors += 1
+        return None
+
+
+def _pct(part, whole):
+    return round(100.0 * part / whole, 4) if whole else ""
+
+
+def holder_stats(helius, mint):
+    """Share of supply held by the largest real wallets, excluding pools/program accounts."""
+    empty = {"top1_pct": "", "top10_pct": "", "pool_held_pct": ""}
+    largest = helius.call("getTokenLargestAccounts", [mint])
+    supply = helius.call("getTokenSupply", [mint])
+    if not largest or not supply:
+        return empty
+    accounts = largest.get("value") or []
+    total = (supply.get("value") or {}).get("uiAmount") or 0
+    if not accounts or not total:
+        return empty
+    owners_res = helius.call("getMultipleAccounts", [[a["address"] for a in accounts], {"encoding": "jsonParsed"}])
+    if not owners_res:
+        return empty
+    wallet_amts, pool_amt = [], 0.0
+    for acc, info in zip(accounts, owners_res.get("value") or []):
+        amt = acc.get("uiAmount") or 0.0
+        try:
+            owner = info["data"]["parsed"]["info"]["owner"]
+        except (TypeError, KeyError):
+            owner = None
+        if owner and is_wallet(owner):
+            wallet_amts.append(amt)
+        else:
+            pool_amt += amt
+    wallet_amts.sort(reverse=True)
+    return {
+        "top1_pct": _pct(wallet_amts[0], total) if wallet_amts else 0.0,
+        "top10_pct": _pct(sum(wallet_amts[:10]), total),
+        "pool_held_pct": _pct(pool_amt, total),
+    }
+
+
+def mint_info(helius, mint):
+    """Can the creator still mint more tokens or freeze wallets? (True = risk)"""
+    res = helius.call("getAccountInfo", [mint, {"encoding": "jsonParsed"}])
+    try:
+        info = res["value"]["data"]["parsed"]["info"]
+    except (TypeError, KeyError):
+        return {"mint_authority": "", "freeze_authority": ""}
+    return {"mint_authority": info.get("mintAuthority") is not None,
+            "freeze_authority": info.get("freezeAuthority") is not None}

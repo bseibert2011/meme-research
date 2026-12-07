@@ -1,0 +1,59 @@
+from solders.keypair import Keypair
+from solders.pubkey import Pubkey
+
+from collector import helius as H
+
+WALLET_A = str(Keypair().pubkey())
+WALLET_B = str(Keypair().pubkey())
+POOL_PDA = str(Pubkey.find_program_address([b"pool"], Pubkey.from_string("11111111111111111111111111111111"))[0])
+
+
+class FakeHelius(H.Helius):
+    def __init__(self, responses):
+        self.responses = responses
+        self.calls = []
+
+    def call(self, method, params):
+        self.calls.append(method)
+        return self.responses[method]
+
+
+def test_top10_excludes_off_curve_owners():
+    resp = {
+        "getTokenLargestAccounts": {"value": [
+            {"address": "acc_pool", "uiAmount": 600.0},
+            {"address": "acc_a", "uiAmount": 100.0},
+            {"address": "acc_b", "uiAmount": 50.0},
+        ]},
+        "getTokenSupply": {"value": {"uiAmount": 1000.0}},
+        "getMultipleAccounts": {"value": [
+            {"data": {"parsed": {"info": {"owner": POOL_PDA}}}},
+            {"data": {"parsed": {"info": {"owner": WALLET_A}}}},
+            {"data": {"parsed": {"info": {"owner": WALLET_B}}}},
+        ]},
+    }
+    s = H.holder_stats(FakeHelius(resp), "MINT")
+    assert s["top1_pct"] == 10.0
+    assert s["top10_pct"] == 15.0
+    assert s["pool_held_pct"] == 60.0
+
+
+def test_holder_stats_empty_when_rpc_fails():
+    resp = {"getTokenLargestAccounts": None, "getTokenSupply": None, "getMultipleAccounts": None}
+    s = H.holder_stats(FakeHelius(resp), "MINT")
+    assert s == {"top1_pct": "", "top10_pct": "", "pool_held_pct": ""}
+
+
+def test_mint_info_flags_authorities():
+    resp = {"getAccountInfo": {"value": {"data": {"parsed": {"info": {
+        "mintAuthority": None, "freezeAuthority": WALLET_A, "decimals": 6, "supply": "1000000000"}}}}}}
+    m = H.mint_info(FakeHelius(resp), "MINT")
+    assert m == {"mint_authority": False, "freeze_authority": True}
+
+
+def test_credit_guard_blocks_over_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(H, "credits_path", lambda: tmp_path / "credits.json")
+    h = H.Helius("KEY", session=None)
+    h.used = H.CREDIT_LIMIT
+    assert h.call("getHealth", []) is None
+    assert h.blocked
