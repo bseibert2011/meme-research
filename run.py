@@ -33,8 +33,11 @@ def main():
     if helius:
         helius.save_credits()
         summary["helius_credits_month"], summary["helius_errors"] = helius.used, helius.errors
-    save_state("last_run", summary)
-    print(json.dumps(summary, indent=1))
+    text = json.dumps(summary, indent=1)
+    if key:
+        text = text.replace(key, "***")   # never let the key reach a committed file
+    save_state("last_run", json.loads(text))
+    print(text)
     return 1 if failures == 2 else 0
 
 
