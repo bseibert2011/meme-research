@@ -33,3 +33,22 @@ def test_qualifies_rules():
     assert not qualifies({**base, "win_rate": 0.4})
     assert not qualifies({**base, "pnl_sol": -1})
     assert not qualifies({**base, "best_share": 0.8})    # one lucky hit
+
+
+def test_run_wallets_stops_at_deadline_and_keeps_cursor(tmp_path, monkeypatch):
+    import time
+    from datetime import datetime, timezone
+    from collector import wallets, storage
+    monkeypatch.setattr(storage, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr(wallets, "DATA_DIR", tmp_path / "data")
+    storage.save_state("wallets", {"wallets": [{"address": "W1"}, {"address": "W2"}]})
+    storage.save_state("wallet_cursor", {"W2": "OLD"})
+
+    class FakeHelius:
+        blocked = False
+        def call(self, method, params):
+            return [{"signature": "NEW", "err": None}]
+
+    s = wallets.run_wallets(FakeHelius(), datetime(2026, 12, 7, tzinfo=timezone.utc), deadline=time.time() - 1)
+    assert s["skipped_for_time"] == 2
+    assert storage.load_state("wallet_cursor", {}) == {"W2": "OLD"}

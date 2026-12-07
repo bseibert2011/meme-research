@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import time
 import traceback
 from datetime import datetime, timezone
 
@@ -13,6 +14,7 @@ from collector.wallets import run_wallets
 
 
 def main():
+    started = time.time()
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     key = os.environ.get("HELIUS_API_KEY")
     gecko = Gecko()
@@ -20,7 +22,7 @@ def main():
     summary = {"ts": now.isoformat(), "helius": bool(key)}
     failures = 0
     for name, fn in (("coins", lambda: run_coins(gecko, helius, now)),
-                     ("wallets", lambda: run_wallets(helius, now) if helius else {"skipped": "no HELIUS_API_KEY"})):
+                     ("wallets", lambda: run_wallets(helius, now, deadline=started + 10 * 60) if helius else {"skipped": "no HELIUS_API_KEY"})):
         try:
             summary[name] = fn()
         except Exception:

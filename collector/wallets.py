@@ -1,4 +1,5 @@
 """Top-wallet tracker: score wallets on their own trades and log every new trade they make."""
+import time
 from datetime import datetime
 from statistics import median
 
@@ -68,13 +69,18 @@ def fetch_swaps(helius, wallet, sigs):
     return out
 
 
-def run_wallets(helius, now):
+def run_wallets(helius, now, deadline=None):
+    """deadline: time.time() value after which we stop; unvisited wallets are picked up next run."""
     wallets = load_state("wallets", {}).get("wallets", [])
     if not wallets:
         return {"wallets": 0, "trades": 0, "note": "no wallets yet - run the seed workflow"}
     cursor = load_state("wallet_cursor", {})
     rows, busy = [], 0
+    skipped = 0
     for w in wallets:
+        if deadline and time.time() > deadline:
+            skipped += 1
+            continue
         addr = w["address"]
         params = {"limit": MAX_NEW_TX_PER_RUN}
         if cursor.get(addr):
@@ -94,4 +100,4 @@ def run_wallets(helius, now):
     stamp = now.strftime("%Y-%m-%d/%H%M")
     write_rows(DATA_DIR / "wallet_trades" / f"{stamp}.csv.gz", rows)
     save_state("wallet_cursor", cursor)
-    return {"wallets": len(wallets), "trades": len(rows), "maxed_out": busy}
+    return {"wallets": len(wallets), "trades": len(rows), "maxed_out": busy, "skipped_for_time": skipped}

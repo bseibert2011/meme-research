@@ -12,7 +12,7 @@ MAX_AGE = timedelta(hours=24)
 TRACK_FOR = timedelta(hours=48)
 DEAD_VOL_H1 = 100
 DEAD_RUNS = 2
-MAX_TRACKED = 4500       # ~150 GeckoTerminal calls per run at most
+MAX_TRACKED = 3000       # ~100 GeckoTerminal calls (~4 min) per run at most
 MAX_ENRICH = 150         # Helius holder checks per run
 
 
