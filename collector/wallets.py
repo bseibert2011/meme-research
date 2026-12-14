@@ -19,7 +19,31 @@ def _t(ts):
     return datetime.fromisoformat(ts)
 
 
-def score_wallet(trades):
+TOKEN_PROGRAMS = ("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",      # SPL Token
+                  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb")      # Token-2022 (newer pump.fun coins)
+
+
+def holdings(helius, wallet):
+    """{mint: amount held now} over both token programs, or None if we couldn't read it (then unsold coins stay
+    unscored, as before)."""
+    out = {}
+    for prog in TOKEN_PROGRAMS:
+        res = helius.call("getTokenAccountsByOwner", [wallet, {"programId": prog}, {"encoding": "jsonParsed"}])
+        if res is None:
+            return None
+        for acc in res.get("value") or []:
+            try:
+                info = acc["account"]["data"]["parsed"]["info"]
+                t = info["tokenAmount"]
+                amt = float(t["uiAmount"]) if t.get("uiAmount") is not None else int(t["amount"]) / 10 ** int(t["decimals"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if amt > 0:
+                out[info["mint"]] = out.get(info["mint"], 0.0) + amt
+    return out
+
+
+def _positions(trades):
     pos = {}
     for tr in sorted(trades, key=lambda x: x["ts"]):
         p = pos.setdefault(tr["mint"], {"spent": 0.0, "got": 0.0, "bought": 0.0, "sold": 0.0,
@@ -32,22 +56,55 @@ def score_wallet(trades):
             p["got"] += tr["sol"]
             p["sold"] += tr["tokens"]
             p["last_sell"] = tr["ts"]
+    return pos
+
+
+def unsold_mints(trades):
+    """Coins bought in our window and not (90%) sold: these need today's price."""
+    return [m for m, p in _positions(trades).items() if p["bought"] > 0 and p["sold"] < CLOSED_FRACTION * p["bought"]]
+
+
+def score_wallet(trades, held=None, price_sol=None):
+    """held: {mint: amount the wallet holds now} (None = unknown); price_sol: {mint: price in SOL now}, a coin with no
+    price is dead and worth 0. A coin bought and never sold used to count for nothing, so a wallet that sold its 9
+    winners and held 11 rugs to zero looked like a 100% winner (97% of the coins we track die). Now a coin it still
+    holds counts at today's value, usually a loss (2026-12-13, the research desk via Brandon). A coin neither sold
+    nor still held was moved out, or sold in a stretch of the month we didn't read: it stays out of the score."""
+    price_sol = price_sol or {}
     pnls, holds, days = [], [], set()
-    for p in pos.values():
-        if p["bought"] > 0 and p["sold"] >= CLOSED_FRACTION * p["bought"]:
+    sold_n = held_n = unknown_n = 0
+    held_value = 0.0
+    for mint, p in _positions(trades).items():
+        if p["bought"] <= 0:
+            continue
+        if p["sold"] >= CLOSED_FRACTION * p["bought"]:
+            sold_n += 1
             pnls.append(p["got"] - p["spent"])
             holds.append((_t(p["last_sell"]) - _t(p["first_buy"])).total_seconds() / 60)
             days.add(p["last_sell"][:10])
+        elif held is not None and held.get(mint, 0) > 0:
+            left = min(held[mint], p["bought"] - p["sold"])
+            value = left * price_sol.get(mint, 0.0)
+            held_n += 1
+            held_value += value
+            pnls.append(p["got"] + value - p["spent"])
+        else:
+            unknown_n += 1
     wins = sum(1 for x in pnls if x > 0)
     positive = sum(x for x in pnls if x > 0)
     return {
-        "closed": len(pnls),
+        "closed": sold_n,                       # finished by selling (MIN_CLOSED needs real exits)
+        "held_bags": held_n,                    # bought, never sold, still held: counted at today's value
+        "held_value_sol": round(held_value, 6),
+        "unknown_exits": unknown_n if held is not None else "",
+        "never_sold_share": round(held_n / (sold_n + held_n), 4) if held is not None and sold_n + held_n else "",
+        "trades_counted": len(pnls),
         "wins": wins,
         "win_rate": round(wins / len(pnls), 4) if pnls else 0.0,
         "pnl_sol": round(sum(pnls), 6),
         "best_share": round(max(pnls) / positive, 4) if positive > 0 else 0.0,
         "median_hold_min": round(median(holds), 1) if holds else "",
-        "coins_traded": len(pos),
+        "coins_traded": len(_positions(trades)),
         "days": len(days),
     }
 

@@ -127,6 +127,21 @@ class Gecko:
                 out.extend(j["data"])
         return out
 
+    def token_prices_usd(self, mints):
+        """{mint: USD price} for tokens GeckoTerminal still prices (30 per call); dead coins are simply missing."""
+        out = {}
+        for i in range(0, len(mints), 30):
+            chunk = mints[i:i + 30]
+            j = self.get("/simple/networks/solana/token_price/" + ",".join(chunk))
+            prices = (((j or {}).get("data") or {}).get("attributes") or {}).get("token_prices") or {}
+            for k, v in prices.items():
+                try:
+                    if v is not None and float(v) > 0:
+                        out[k] = float(v)
+                except (TypeError, ValueError):
+                    pass
+        return out
+
     def ohlcv(self, pool, timeframe="minute", aggregate=15, limit=1000, before=None):
         params = {"aggregate": aggregate, "limit": limit}
         if before:

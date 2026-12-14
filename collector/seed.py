@@ -12,7 +12,7 @@ from collector.gecko import Gecko, pool_row
 from collector.helius import Helius, is_wallet
 from collector.storage import DATA_DIR, save_state, write_rows
 from collector.swaps import fee_payer, parse_swap
-from collector.wallets import TX_OPTS, behavior, qualifies, score_wallet
+from collector.wallets import TX_OPTS, behavior, holdings, qualifies, score_wallet, unsold_mints
 
 PUMP_MULT = 3.0
 PUMP_WINDOW = 24 * 3600
@@ -31,7 +31,7 @@ BLOCKS = 8                        # otherwise 8 unbroken stretches of 100 spread
                                   # their sells stay together and the whole month is seen (2026-12-13). 800, not more:
                                   # 150 wallets x ~830 calls at the free plan's pace is ~4.6 hours, inside the job limit
 WORKERS = 4                       # wallets read at once; they share one 7.5-calls-a-second pace
-SEED_MINUTES = 300                # stop starting new wallets after this and save what is done (job limit is 340)
+SEED_MINUTES = 290                # stop starting new wallets after this, price the bags and save (job limit is 340)
 KEEP = 50
 
 
@@ -208,16 +208,15 @@ def seed_main():
                "signatures_30d": h["signatures"], "swaps_per_day": bh.get("swaps_per_day", ""),
                "buys_judged": bh.get("buys_judged", 0), "flip_share": bh.get("flip_share", ""),
                "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", "")}
-        row.update(score_wallet(h["swaps"]))         # scored either way, so the bot calls can be checked
-        row["qualifies"] = (not h["bot"]) and qualifies(row)
-        return row
+        held = holdings(helius, a) if unsold_mints(h["swaps"]) else {}    # 2 calls; skipped when nothing is unsold
+        return row, h, held
 
-    scored, skipped = [], 0
+    done, skipped = [], 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for i, f in enumerate(as_completed([pool.submit(one, a) for a in cands]), 1):
-            row = f.result()
-            if row:
-                scored.append(row)
+            r = f.result()
+            if r:
+                done.append(r)
             else:
                 skipped += 1
             if i % 10 == 0:
@@ -225,6 +224,21 @@ def seed_main():
                 helius.save_credits()
     if skipped:
         print(f"{skipped} wallets not read (time or credit limit, or no history)", flush=True)
+
+    # today's price for every coin a wallet bought, never sold and still holds (most are dead: no price = worth 0)
+    need = sorted({m for _, h, held in done if held for m in unsold_mints(h["swaps"]) if held.get(m, 0) > 0})
+    usd = gecko.token_prices_usd(need + [WSOL]) if need else {}
+    sol_usd = usd.get(WSOL)
+    price_sol = {m: v / sol_usd for m, v in usd.items() if m != WSOL} if sol_usd else {}
+    if need and not sol_usd:
+        print("couldn't get the SOL price: held coins counted as worth 0", flush=True)
+    print(f"held coins priced: {len(price_sol)} of {len(need)} still have a price", flush=True)
+
+    scored = []
+    for row, h, held in done:
+        row.update(score_wallet(h["swaps"], held, price_sol))    # scored either way, so the bot calls can be checked
+        row["qualifies"] = (not h["bot"]) and qualifies(row)
+        scored.append(row)
     keep = sorted([r for r in scored if r.get("qualifies")], key=lambda r: -r["pnl_sol"])[:KEEP]
     stamp = now.strftime("%Y-%m-%d")
     write_rows(DATA_DIR / "seed" / f"{stamp}_winners.csv.gz", winners)

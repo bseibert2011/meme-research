@@ -177,3 +177,63 @@ def test_parallel_workers_share_one_pace(monkeypatch, tmp_path):
     ts = sorted(S.times)
     assert h.used == 40 and len(ts) == 40
     assert min(b - a for a, b in zip(ts, ts[1:])) > 0.015            # never faster than the pace, even with 4 workers
+
+
+def test_held_rugs_count_as_losses():
+    """The desk's example: 9 winners sold, 11 coins held to zero. It used to score 100%."""
+    from collector.wallets import score_wallet, unsold_mints
+    trades = []
+    for i in range(20):
+        trades.append(t(f"C{i}", "buy", 1.0, 1000, _ts(i * 20000)))
+        if i < 9:
+            trades.append(t(f"C{i}", "sell", 1.5, 1000, _ts(i * 20000 + 3600)))
+    old = score_wallet(trades)
+    assert old["win_rate"] == 1.0 and old["trades_counted"] == 9          # the blind spot
+    held = {f"C{i}": 1000.0 for i in range(9, 20)}
+    s = score_wallet(trades, held, {})                                     # dead coins: no price
+    assert s["held_bags"] == 11 and s["closed"] == 9 and s["trades_counted"] == 20
+    assert s["win_rate"] == 0.45 and s["pnl_sol"] == round(9 * 0.5 - 11 * 1.0, 6) and s["never_sold_share"] == 0.55
+    assert sorted(unsold_mints(trades)) == sorted(held)
+
+
+def test_a_held_coin_that_is_still_alive_counts_at_todays_price():
+    from collector.wallets import score_wallet
+    trades = [t("A", "buy", 1.0, 1000, _ts(0)), t("A", "sell", 0.6, 400, _ts(600))]   # sold 40%, still holds 600
+    s = score_wallet(trades, {"A": 600.0}, {"A": 0.002})                   # 600 x 0.002 = 1.2 SOL left
+    assert s["held_bags"] == 1 and s["pnl_sol"] == round(0.6 + 1.2 - 1.0, 6) and s["wins"] == 1
+    assert score_wallet(trades, {"A": 5000.0}, {"A": 0.002})["held_value_sol"] == 1.2   # never more than it bought
+
+
+def test_coins_moved_out_or_sold_unseen_stay_out_of_the_score():
+    from collector.wallets import score_wallet
+    trades = [t("A", "buy", 1.0, 1000, _ts(0)), t("B", "buy", 1.0, 1000, _ts(10)), t("B", "sell", 2.0, 1000, _ts(900))]
+    s = score_wallet(trades, {}, {})
+    assert s["unknown_exits"] == 1 and s["trades_counted"] == 1 and s["win_rate"] == 1.0
+    assert score_wallet(trades)["unknown_exits"] == ""                    # holdings unknown: same as before
+
+
+def test_holdings_reads_both_token_programs():
+    from collector.wallets import TOKEN_PROGRAMS, holdings
+
+    def acc(mint, ui):
+        return {"account": {"data": {"parsed": {"info": {"mint": mint, "tokenAmount": {"uiAmount": ui, "amount": "0", "decimals": 6}}}}}}
+
+    class H:
+        calls = []
+        def call(self, method, params):
+            H.calls.append(params[1]["programId"])
+            return {"value": [acc("OLD", 5.0), acc("ZERO", 0.0)]} if params[1]["programId"] == TOKEN_PROGRAMS[0] \
+                else {"value": [acc("NEW", 7.0)]}
+    assert holdings(H(), "W") == {"OLD": 5.0, "NEW": 7.0} and H.calls == list(TOKEN_PROGRAMS)
+
+    class Down:
+        def call(self, method, params):
+            return None
+    assert holdings(Down(), "W") is None
+
+
+def test_token_prices_skip_dead_coins():
+    from collector.gecko import Gecko
+    g = Gecko(min_gap=0)
+    g.get = lambda path, params=None: {"data": {"attributes": {"token_prices": {"A": "0.5", "B": None, "C": "0"}}}}
+    assert g.token_prices_usd(["A", "B", "C"]) == {"A": 0.5}

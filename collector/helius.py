@@ -12,7 +12,7 @@ from collector.storage import STATE_DIR
 
 CREDIT_LIMIT = 850_000      # stop before the 1M free allowance
 MIN_GAP = 0.13              # ~7.5 requests/second
-CREDIT_COST = {"getProgramAccounts": 10}  # everything we use costs 1
+CREDIT_COST = {"getProgramAccounts": 10, "getTokenAccountsByOwner": 10}  # counted high to be safe; the rest cost 1
 
 
 def credits_path():

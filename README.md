@@ -25,6 +25,13 @@ so a short stretch can't make a long holder look like a flipper), 3+ buy-and-sel
 only noted, never enough alone. To qualify, a wallet also needs finished trades on 4+ different days. Every candidate
 is scored either way, with its reasons, in data/seed/*_wallet_scores.csv.gz.
 
+Coins bought and never sold (2026-12-13): a trade used to count only once the wallet sold 90% of it, so a coin held
+to zero after a rug never counted, and a wallet that sold 9 winners and held 11 rugs scored 100%. Now each wallet's
+current token holdings are read (both token programs) and every coin it bought, never sold and still holds counts at
+today's GeckoTerminal price (no price = dead = worth 0). Coins neither sold nor still held (moved out, or sold in a
+stretch we didn't read) stay out of the score and are counted in `unknown_exits`. New columns: `held_bags`,
+`held_value_sol`, `never_sold_share` (how often it never sold), `trades_counted`.
+
 ## Schedule
 
 GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost
