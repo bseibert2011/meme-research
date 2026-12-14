@@ -237,3 +237,11 @@ def test_token_prices_skip_dead_coins():
     g = Gecko(min_gap=0)
     g.get = lambda path, params=None: {"data": {"attributes": {"token_prices": {"A": "0.5", "B": None, "C": "0"}}}}
     assert g.token_prices_usd(["A", "B", "C"]) == {"A": 0.5}
+
+
+def test_quick_screen_spots_machines_from_one_page():
+    from collector.seed import machine_rate
+    fast = [{"blockTime": 1_000_000 - i * 4} for i in range(1000)]            # 1,000 tx in ~67 minutes
+    slow = [{"blockTime": 1_000_000 - i * 600} for i in range(1000)]          # 1,000 tx over ~7 days
+    assert machine_rate(fast) > 20000 and machine_rate(slow) == 0
+    assert machine_rate(fast[:400]) == 0                                       # fewer than 1,000: a quieter wallet

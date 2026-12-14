@@ -23,7 +23,9 @@ SNIPER_SECONDS = 120              # buys this soon after pool creation = sniper 
 SAMPLE_TX_PER_POOL = 300
 MAX_SIG_PAGES = 150
 MIN_BUY_SOL = 0.1
-MAX_CANDIDATES = 150
+MAX_CANDIDATES = 120              # wallets read in depth (30 days), after the quick screen below
+SCREEN_MAX = 3000                 # early buyers given the quick screen (1 credit each), most winners hit first
+SCREEN_TX_PER_DAY = 5000          # 1,000 transactions in under ~5 hours = a machine (no person trades like that)
 HISTORY_DAYS = 30                 # every signature of the last 30 days is listed (1 credit per 1,000)...
 HISTORY_PAGES = 60                # (up to 60,000 of them)...
 HISTORY_TX = 800                  # ...and up to 800 transactions are opened: all of them when there are fewer,
@@ -119,6 +121,14 @@ def early_buyers(gecko, helius, w):
     return buyers
 
 
+def machine_rate(page):
+    """Transactions a day if a wallet's last 1,000 (newest first) came faster than SCREEN_TX_PER_DAY, else 0."""
+    span_h = ((page[0].get("blockTime") or 0) - (page[-1].get("blockTime") or 0)) / 3600
+    if len(page) >= 1000 and span_h * SCREEN_TX_PER_DAY < len(page) * 24:
+        return round(len(page) / max(span_h, 1 / 60) * 24)
+    return 0
+
+
 def spread_blocks(n, total=HISTORY_TX, blocks=BLOCKS):
     """Indexes of the signatures to open (newest first list of n): all if n <= total, else `blocks` unbroken stretches
     of total/blocks spread evenly from newest to oldest."""
@@ -192,8 +202,24 @@ def seed_main():
     too_common = max(3, int(0.6 * len(winners)))
     cands = [a for a in appearances if appearances[a] < too_common or len(winners) < 5]
     cands.sort(key=lambda a: (-appearances[a], -spend[a]))
-    cands = cands[:MAX_CANDIDATES]
-    print(f"candidate wallets: {len(cands)}  credits used: {helius.used}", flush=True)
+    # Quick screen (2026-12-14): the Dec 14 seed read 92 early buyers in depth and every one was a machine (about
+    # 20,000 swaps a day, 97-100% of buys sold within 60 s, hundreds of sandwiches). The bots that buy every coin top
+    # the "winners hit" list. One call per wallet (its last 1,000 transactions) spots them before the costly read.
+    screened = {}
+
+    def screen(a):
+        if helius.blocked:
+            return a, None
+        page = helius.call("getSignaturesForAddress", [a, {"limit": 1000}])
+        return a, (machine_rate(page) if page else None)
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for a, rate in pool.map(screen, cands[:SCREEN_MAX]):
+            screened[a] = rate
+    machines = {a: r for a, r in screened.items() if r}
+    cands = [a for a in cands[:SCREEN_MAX] if screened.get(a) == 0][:MAX_CANDIDATES]
+    print(f"quick screen: {len(screened)} early buyers, {len(machines)} trade {SCREEN_TX_PER_DAY:,}+ times a day "
+          f"(machines); {len(cands)} read in depth  credits used: {helius.used}", flush=True)
 
     def one(a):
         if helius.blocked or time.time() > deadline:
@@ -234,7 +260,9 @@ def seed_main():
         print("couldn't get the SOL price: held coins counted as worth 0", flush=True)
     print(f"held coins priced: {len(price_sol)} of {len(need)} still have a price", flush=True)
 
-    scored = []
+    scored = [{"address": a, "winners_hit": appearances[a], "early_sol": round(spend[a], 4), "bot": True,
+               "bot_reasons": f"quick screen: about {r:,} transactions a day", "qualifies": False}
+              for a, r in machines.items()]
     for row, h, held in done:
         row.update(score_wallet(h["swaps"], held, price_sol))    # scored either way, so the bot calls can be checked
         row["qualifies"] = (not h["bot"]) and qualifies(row)

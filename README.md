@@ -32,6 +32,12 @@ today's GeckoTerminal price (no price = dead = worth 0). Coins neither sold nor 
 stretch we didn't read) stay out of the score and are counted in `unknown_exits`. New columns: `held_bags`,
 `held_value_sol`, `never_sold_share` (how often it never sold), `trades_counted`.
 
+Quick screen (2026-12-14): the Dec 14 seed read 92 early buyers of winners in depth and every one was a machine:
+about 20,000 swaps a day, 97-100% of buys sold within 60 seconds, hundreds of sandwiches, and losing money on the
+trades we saw. Bots that buy every coin top the "winners hit" list, so they crowded out everyone else. Now up to 3,000
+early buyers get one cheap call first (their last 1,000 transactions): faster than 5,000 a day means a machine, noted
+in the scores file as "quick screen" without the costly read. Up to 120 of the rest are read in depth.
+
 ## Schedule
 
 GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost
