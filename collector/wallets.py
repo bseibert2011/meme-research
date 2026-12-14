@@ -7,6 +7,7 @@ from collector.storage import DATA_DIR, load_state, save_state, write_rows
 from collector.swaps import parse_swap
 
 MIN_CLOSED = 8
+MIN_DAYS = 4             # finished trades on 4+ different days: not one lucky afternoon (2026-12-13)
 MIN_WIN_RATE = 0.45
 MAX_BEST_SHARE = 0.7     # no more than 70% of profit from a single coin
 CLOSED_FRACTION = 0.9    # sold >= 90% of what was bought = round trip finished
@@ -31,11 +32,12 @@ def score_wallet(trades):
             p["got"] += tr["sol"]
             p["sold"] += tr["tokens"]
             p["last_sell"] = tr["ts"]
-    pnls, holds = [], []
+    pnls, holds, days = [], [], set()
     for p in pos.values():
         if p["bought"] > 0 and p["sold"] >= CLOSED_FRACTION * p["bought"]:
             pnls.append(p["got"] - p["spent"])
             holds.append((_t(p["last_sell"]) - _t(p["first_buy"])).total_seconds() / 60)
+            days.add(p["last_sell"][:10])
     wins = sum(1 for x in pnls if x > 0)
     positive = sum(x for x in pnls if x > 0)
     return {
@@ -46,6 +48,7 @@ def score_wallet(trades):
         "best_share": round(max(pnls) / positive, 4) if positive > 0 else 0.0,
         "median_hold_min": round(median(holds), 1) if holds else "",
         "coins_traded": len(pos),
+        "days": len(days),
     }
 
 
@@ -53,62 +56,73 @@ def score_wallet(trades):
 # 1,000 transactions in under 2 days a bot. On Solana almost every active wallet gets there (spam airdrops count too),
 # so every candidate in both seeds (150/150, 133/133) was thrown out unscored. A wallet is now a bot only if its own
 # swaps trade like a machine; people who click through a Telegram trading bot still count as people.
-BOT_SWAPS_PER_DAY = 200         # more swaps a day than a person can place
-BOT_MEDIAN_HOLD_MIN = 1.0       # most round trips over within a minute (snipers, arbitrage)
-BOT_FLIP_SHARE = 0.5            # half or more of its round trips closed within 60 seconds
+# Second pass the same evening (the desk's review): the swaps come from stretches spread over 30 days, every check is
+# fair to someone who holds for hours (a buy only counts toward "sold within 60 s" if we watched 60 s after it), and a
+# preset buy size (a Telegram bot's buy button) only counts alongside a real bot sign.
+BOT_SWAPS_PER_DAY = 200         # more swaps a day than a person can place (estimated over the 30 days)
+BOT_FLIP_SHARE = 0.5            # half or more of its buys sold again within 60 seconds (10+ buys we could judge)
+FLIP_SECONDS = 60
 BOT_SANDWICHES = 3              # buy and sell of the same coin within 2 seconds, 3+ times (sandwich / MEV)
-BOT_SIZE_CV = 0.03              # 20+ buys all the same size (within 3%)
 BOT_ALL_HOURS_SWAPS = 150       # trading in all 24 hours of the day with 150+ swaps (never sleeps)
+BOT_SIZE_CV = 0.03              # 20+ buys all the same size (within 3%): only a supporting sign, never alone
 
 
-def behavior(trades):
-    """Machine-like trading in a wallet's own swaps. Returns {"bot": bool, "reasons": [...], measures...}."""
+def behavior(trades, windows=None, est_swaps_per_day=None):
+    """Machine-like trading in a wallet's own swaps. windows: [(start_ts, end_ts)] ISO strings of the stretches of
+    history we actually read (default: first to last swap). Returns {"bot", "reasons", "also", measures...}."""
     tr = sorted(trades, key=lambda x: x["ts"])
-    out = {"swaps": len(tr), "reasons": []}
+    out = {"swaps": len(tr), "reasons": [], "also": []}
     if not tr:
         out["bot"] = False
         return out
+    wins = [(_t(a), _t(b)) for a, b in (windows or [(tr[0]["ts"], tr[-1]["ts"])])]
     first, last = _t(tr[0]["ts"]), _t(tr[-1]["ts"])
     days = max((last - first).total_seconds() / 86400, 1 / 24)
-    out["swaps_per_day"] = round(len(tr) / days, 1)
+    out["swaps_per_day"] = round(est_swaps_per_day if est_swaps_per_day is not None else len(tr) / days, 1)
     if len(tr) >= 20 and out["swaps_per_day"] > BOT_SWAPS_PER_DAY:
         out["reasons"].append(f"{out['swaps_per_day']:.0f} swaps a day")
-    open_buy, holds_s, sandwiches = {}, [], 0
-    for x in tr:
-        if x["side"] == "buy":
-            open_buy.setdefault(x["mint"], x["ts"])
-        elif x["mint"] in open_buy:
-            sec = (_t(x["ts"]) - _t(open_buy.pop(x["mint"]))).total_seconds()
-            holds_s.append(sec)
-            if sec <= 2:
-                sandwiches += 1
+
+    def watched_until(ts):
+        t = _t(ts)
+        return max((b for a, b in wins if a <= t <= b), default=t)
+
+    judged = flips = sandwiches = 0
+    for i, x in enumerate(tr):
+        if x["side"] != "buy":
+            continue
+        t0 = _t(x["ts"])
+        sold = next((y for y in tr[i + 1:] if y["mint"] == x["mint"] and y["side"] == "sell"), None)
+        dt = (_t(sold["ts"]) - t0).total_seconds() if sold else None
+        if dt is not None and dt <= 2:
+            sandwiches += 1
+        if (watched_until(x["ts"]) - t0).total_seconds() >= FLIP_SECONDS:     # we saw the minute after this buy
+            judged += 1
+            flips += 1 if dt is not None and dt <= FLIP_SECONDS else 0
     out["sandwiches"] = sandwiches
-    if holds_s:
-        out["median_hold_s"] = median(holds_s)
-        out["flip_share"] = round(sum(1 for h in holds_s if h <= 60) / len(holds_s), 3)
-        if len(holds_s) >= 5 and out["median_hold_s"] < BOT_MEDIAN_HOLD_MIN * 60:
-            out["reasons"].append(f"median hold {out['median_hold_s']:.0f} s")
-        if len(holds_s) >= 5 and out["flip_share"] >= BOT_FLIP_SHARE:
-            out["reasons"].append(f"{out['flip_share'] * 100:.0f}% of round trips within 60 s")
+    out["buys_judged"] = judged
+    if judged:
+        out["flip_share"] = round(flips / judged, 3)
+        if judged >= 10 and out["flip_share"] >= BOT_FLIP_SHARE:
+            out["reasons"].append(f"{out['flip_share'] * 100:.0f}% of buys sold within 60 s")
     if sandwiches >= BOT_SANDWICHES:
         out["reasons"].append(f"{sandwiches} buy-and-sell within 2 s")
+    hours = {_t(x["ts"]).hour for x in tr}
+    out["active_hours"] = len(hours)
+    if len(tr) >= BOT_ALL_HOURS_SWAPS and len(hours) == 24:
+        out["reasons"].append("trades in all 24 hours")
     buys = [x["sol"] for x in tr if x["side"] == "buy" and x["sol"] > 0]
     if len(buys) >= 20:
         m = sum(buys) / len(buys)
         cv = (sum((b - m) ** 2 for b in buys) / len(buys)) ** 0.5 / m
         out["size_cv"] = round(cv, 4)
         if cv < BOT_SIZE_CV:
-            out["reasons"].append("every buy the same size")
-    hours = {_t(x["ts"]).hour for x in tr}
-    out["active_hours"] = len(hours)
-    if len(tr) >= BOT_ALL_HOURS_SWAPS and len(hours) == 24:
-        out["reasons"].append("trades in all 24 hours")
+            out["also"].append("every buy the same size")      # a preset buy button: supporting sign only
     out["bot"] = bool(out["reasons"])
     return out
 
 
 def qualifies(s):
-    return (s["closed"] >= MIN_CLOSED and s["win_rate"] >= MIN_WIN_RATE
+    return (s["closed"] >= MIN_CLOSED and s["win_rate"] >= MIN_WIN_RATE and s.get("days", MIN_DAYS) >= MIN_DAYS
             and s["pnl_sol"] > 0 and s["best_share"] <= MAX_BEST_SHARE)
 
 

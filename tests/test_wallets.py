@@ -70,23 +70,56 @@ def test_a_person_with_a_busy_wallet_is_not_a_bot():
     assert not b["bot"] and b["reasons"] == []
 
 
+def test_a_telegram_bot_user_with_a_preset_buy_size_is_still_a_person():
+    from collector.wallets import behavior
+    trades = []
+    for i in range(25):                                  # always 0.5 SOL, holds for hours
+        trades += [t(f"P{i}", "buy", 0.5, 100, _ts(i * 9000)), t(f"P{i}", "sell", 0.6, 100, _ts(i * 9000 + 7200))]
+    b = behavior(trades)
+    assert not b["bot"] and b["also"] == ["every buy the same size"]
+
+
 def test_machine_like_trading_is_a_bot_and_says_why():
     from collector.wallets import behavior
     snipe = []
     for i in range(30):                                  # same size every time, out within 20 s
         snipe += [t(f"S{i}", "buy", 1.0, 100, _ts(i * 600)), t(f"S{i}", "sell", 1.05, 100, _ts(i * 600 + 20))]
     b = behavior(snipe)
-    assert b["bot"] and any("median hold" in r for r in b["reasons"]) and any("same size" in r for r in b["reasons"])
+    assert b["bot"] and any("within 60 s" in r for r in b["reasons"]) and b["also"] == ["every buy the same size"]
     sandwich = []
     for i in range(4):                                   # buy and sell the same coin within 1 second
         sandwich += [t(f"W{i}", "buy", 2.0 + i, 100, _ts(i * 7200)), t(f"W{i}", "sell", 2.1 + i, 100, _ts(i * 7200 + 1))]
     sandwich += [t("X", "buy", 1.3, 100, _ts(40000)), t("X", "sell", 1.9, 100, _ts(52000))]
     assert any("within 2 s" in r for r in behavior(sandwich)["reasons"])
-    fast = [t(f"F{i}", "buy" if i % 2 == 0 else "sell", 0.2 + (i % 7) * 0.1, 10, _ts(i * 120)) for i in range(400)]
-    assert any("swaps a day" in r for r in behavior(fast)["reasons"])
+    many = [t(f"F{i}", "buy" if i % 2 == 0 else "sell", 0.2 + (i % 7) * 0.1, 10, _ts(i * 3600)) for i in range(40)]
+    assert any("swaps a day" in r for r in behavior(many, est_swaps_per_day=450.0)["reasons"])
 
 
-def test_seed_history_pages_back_and_stops_at_enough_swaps(monkeypatch):
+def test_a_short_window_cannot_make_a_long_holder_look_like_a_flipper():
+    from collector.wallets import behavior
+    # a 2-hour stretch of a wallet that holds for hours: the only round trips seen inside it are 2 quick ones,
+    # the other buys were sold after the window ended (not seen)
+    trades = [t(f"Q{i}", "buy", 0.4 + i * 0.1, 100, _ts(i * 600)) for i in range(10)]
+    trades += [t("Q0", "sell", 0.5, 100, _ts(30)), t("Q1", "sell", 0.6, 100, _ts(640))]
+    b = behavior(trades, windows=[(_ts(0), _ts(7200))])
+    assert not b["bot"] and b["flip_share"] == 0.2
+
+
+def test_qualifying_needs_trades_on_several_days():
+    from collector.wallets import qualifies
+    base = {"closed": 10, "win_rate": 0.5, "pnl_sol": 4.0, "best_share": 0.4, "days": 4}
+    assert qualifies(base) and not qualifies({**base, "days": 1})        # one lucky afternoon
+
+
+def test_seed_reads_stretches_spread_over_the_month():
+    from collector.seed import spread_blocks, HISTORY_TX, BLOCKS
+    assert spread_blocks(500) == [list(range(500))]
+    bl = spread_blocks(20000)
+    assert len(bl) == BLOCKS and sum(len(b) for b in bl) == HISTORY_TX
+    assert bl[0][0] == 0 and bl[-1][-1] == 19999 and all(b == list(range(b[0], b[0] + len(b))) for b in bl)
+
+
+def test_seed_history_lists_the_whole_month_and_opens_spread_stretches(monkeypatch):
     from datetime import datetime, timezone
     from collector import seed
 
@@ -97,24 +130,25 @@ def test_seed_history_pages_back_and_stops_at_enough_swaps(monkeypatch):
         def __init__(self):
             self.calls = []
         def call(self, method, params):
-            self.calls.append(method)
+            self.calls.append((method, params[0]))
             if method == "getSignaturesForAddress":
-                n = len([c for c in self.calls if c == method])
-                if n > 2:
+                n = len([c for c in self.calls if c[0] == method])
+                if n > 3:
                     return []
-                base = int(now.timestamp()) - (n - 1) * 1000 * 60
-                return [{"signature": f"s{n}-{i}", "blockTime": base - i * 60, "err": None} for i in range(1000)]
+                return [{"signature": f"s-{(n - 1) * 1000 + i}", "blockTime": int(now.timestamp()) - ((n - 1) * 1000 + i) * 600,
+                         "err": None} for i in range(1000)]
             return {"sig": params[0]}
 
     def fake_parse(tx, wallet):                           # every 5th transaction is a swap, the rest is spam
         i = int(tx["sig"].split("-")[1])
         if i % 5:
             return None
-        return {"ts": datetime.fromtimestamp(now.timestamp() - i * 60, timezone.utc).isoformat(), "mint": f"M{i % 7}",
+        return {"ts": datetime.fromtimestamp(now.timestamp() - i * 600, timezone.utc).isoformat(), "mint": f"M{i % 7}",
                 "side": "buy" if i % 10 == 0 else "sell", "sol": 1.0 + (i % 13) * 0.1, "tokens": 100}
 
     monkeypatch.setattr(seed, "parse_swap", fake_parse)
-    h = FakeHelius()
-    out = seed.wallet_history(h, "W", now)
-    assert out["signatures"] == 2000 and out["opened"] <= seed.HISTORY_TX
-    assert len(out["swaps"]) == seed.HISTORY_SWAPS and "behavior" in out
+    out = seed.wallet_history(FakeHelius(), "W", now)
+    assert out["signatures"] == 3000 * 0 + len([1 for k in range(3000) if k * 600 <= 30 * 86400])
+    assert out["opened"] == seed.HISTORY_TX and out["windows"] == seed.BLOCKS
+    ts = sorted(x["ts"] for x in out["swaps"])
+    assert (datetime.fromisoformat(ts[-1]) - datetime.fromisoformat(ts[0])).days >= 18      # spread over the month

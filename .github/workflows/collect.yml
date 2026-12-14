@@ -1,17 +1,23 @@
 name: collect
+# Collection every 15 minutes (2026-12-13). GitHub's own schedule only fired every 65-80 minutes in practice, so one
+# run now stays up for almost 6 hours and collects on every quarter hour itself (on the clock: :00, :15, :30, :45),
+# saving after each pass. The hourly schedule below is only a restarter: while a run is going, the next one waits
+# (one at most) and starts the moment it ends, and the run also restarts itself at the end. Public repo: Actions
+# minutes are free.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: collect
   cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,19 +27,28 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Collect
+      - name: Collect every 15 minutes
         env:
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
-        run: python run.py
-      - name: Save data
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "meme-research-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data state
-          git diff --cached --quiet && exit 0
-          git commit -qm "data: $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            git pull --rebase -q && git push -q && exit 0
-            sleep $((i * 5))
+          stop=$(( $(date +%s) + 340 * 60 ))
+          while :; do
+            git pull --rebase -q || { git rebase --abort 2>/dev/null; git reset -q --hard origin/main; }
+            timeout 13m python run.py || echo "pass failed or ran long; next pass on the next quarter hour"
+            git add data state
+            if ! git diff --cached --quiet; then
+              git commit -qm "data: $(date -u +%Y-%m-%dT%H:%MZ)"
+              for i in 1 2 3 4 5; do
+                git pull --rebase -q && git push -q && break
+                sleep $((i * 5))
+              done
+            fi
+            now=$(date +%s)
+            next=$(( (now / 900 + 1) * 900 ))
+            [ $next -ge $stop ] && break
+            sleep $(( next - now ))
           done
-          exit 1
+          gh workflow run collect.yml --ref main || true

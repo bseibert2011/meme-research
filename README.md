@@ -16,9 +16,16 @@ Data lands in `data/` as gzipped CSV files. The Helius key lives in the repo sec
 
 The seed used to call any wallet with 1,000 transactions in under 2 days a bot. On Solana nearly every active wallet
 gets there (spam airdrops count), so every candidate in the Dec 7 and Dec 13 seeds was thrown out without being scored.
-Now each candidate's own swaps over the last 30 days are read (up to 3,000 signatures, 400 transactions opened, 80
-swaps) and it is a bot only if it trades like a machine (collector/wallets.py `behavior`): over 200 swaps a day, a
-median round trip under a minute, half its round trips closed within 60 seconds, 3+ buy-and-sell of the same coin
-within 2 seconds (sandwiches), 20+ buys all the same size, or trading in all 24 hours with 150+ swaps. People who
-trade through a Telegram trading bot still count as people. Every candidate is scored either way and the reasons are
-saved in data/seed/*_wallet_scores.csv.gz, so the bot calls can be checked.
+Now every signature of each candidate's last 30 days is listed and up to 1,200 transactions are opened: all of them,
+or 8 unbroken stretches of 150 spread evenly over the month, so buys and sells stay together and the whole month is
+seen. A wallet is a bot only if it trades like a machine (collector/wallets.py `behavior`): about 200+ swaps a day
+over the month, half or more of its buys sold within 60 seconds (a buy only counts if we watched the minute after it,
+so a short stretch can't make a long holder look like a flipper), 3+ buy-and-sell of the same coin within 2 seconds
+(sandwiches), or trading in all 24 hours with 150+ swaps. A preset buy size (a Telegram trading bot's buy button) is
+only noted, never enough alone. To qualify, a wallet also needs finished trades on 4+ different days. Every candidate
+is scored either way, with its reasons, in data/seed/*_wallet_scores.csv.gz.
+
+## Schedule
+
+GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost
+6 hours and collects itself on every quarter hour; an hourly schedule restarts it.

@@ -22,10 +22,11 @@ SAMPLE_TX_PER_POOL = 300
 MAX_SIG_PAGES = 150
 MIN_BUY_SOL = 0.1
 MAX_CANDIDATES = 150
-HISTORY_PAGES = 3                 # up to 3,000 signatures (30 days) per candidate...
-HISTORY_TX = 400                  # ...of which up to 400 transactions are opened...
-HISTORY_SWAPS = 80                # ...stopping once 80 swaps are found
-HISTORY_DAYS = 30
+HISTORY_DAYS = 30                 # every signature of the last 30 days is listed (1 credit per 1,000)...
+HISTORY_PAGES = 60                # (up to 60,000 of them)...
+HISTORY_TX = 1200                 # ...and up to 1,200 transactions are opened: all of them when there are fewer,
+BLOCKS = 8                        # otherwise 8 unbroken stretches of 150 spread evenly over the 30 days, so buys and
+                                  # their sells stay together and the whole month is seen (2026-12-13)
 KEEP = 50
 
 
@@ -113,10 +114,20 @@ def early_buyers(gecko, helius, w):
     return buyers
 
 
+def spread_blocks(n, total=HISTORY_TX, blocks=BLOCKS):
+    """Indexes of the signatures to open (newest first list of n): all if n <= total, else `blocks` unbroken stretches
+    of total/blocks spread evenly from newest to oldest."""
+    if n <= total:
+        return [list(range(n))]
+    size = total // blocks
+    step = (n - size) / (blocks - 1)
+    return [list(range(int(round(k * step)), int(round(k * step)) + size)) for k in range(blocks)]
+
+
 def wallet_history(helius, wallet, now):
-    """The wallet's swaps over the last HISTORY_DAYS, newest first until HISTORY_SWAPS swaps or HISTORY_TX transactions
-    (most of an active wallet's transactions are spam transfers, not swaps). Then the behavior checks decide whether it
-    trades like a machine; it used to be called a bot just for having 1,000 transactions in 2 days."""
+    """The wallet's swaps over the last HISTORY_DAYS (see HISTORY_TX / BLOCKS), the stretches of time we read, and the
+    behavior checks that decide whether it trades like a machine. It used to be called a bot just for having 1,000
+    transactions in 2 days, and then only its last 80 swaps were read."""
     cutoff = now.timestamp() - HISTORY_DAYS * 86400
     sigs, before = [], None
     for _ in range(HISTORY_PAGES):
@@ -132,18 +143,27 @@ def wallet_history(helius, wallet, now):
         before = page[-1]["signature"]
     if not sigs:
         return None
-    swaps, opened = [], 0
-    for s in sigs:                                   # newest first
-        if opened >= HISTORY_TX or len(swaps) >= HISTORY_SWAPS or helius.blocked:
-            break
-        tx = helius.call("getTransaction", [s["signature"], TX_OPTS])
-        opened += 1
-        sw = parse_swap(tx, wallet)
-        if sw:
-            swaps.append(sw)
-    swaps.reverse()
-    b = behavior(swaps)
-    return {"bot": b["bot"], "swaps": swaps, "behavior": b, "opened": opened, "signatures": len(sigs)}
+    swaps, windows, opened = [], [], 0
+    iso = lambda bt: datetime.fromtimestamp(bt, timezone.utc).isoformat()
+    for block in spread_blocks(len(sigs)):
+        got = []
+        for i in block:
+            if helius.blocked:
+                break
+            tx = helius.call("getTransaction", [sigs[i]["signature"], TX_OPTS])
+            opened += 1
+            sw = parse_swap(tx, wallet)
+            if sw:
+                got.append(sw)
+        if block:
+            windows.append((iso(sigs[block[-1]].get("blockTime") or 0), iso(sigs[block[0]].get("blockTime") or 0)))
+        swaps += got
+    swaps.sort(key=lambda x: x["ts"])
+    span_days = max((sigs[0].get("blockTime", 0) - sigs[-1].get("blockTime", 0)) / 86400, 1 / 24)
+    est = (len(swaps) / opened) * len(sigs) / span_days if opened else None     # swaps a day over the whole month
+    b = behavior(swaps, windows, est)
+    return {"bot": b["bot"], "swaps": swaps, "behavior": b, "opened": opened, "signatures": len(sigs),
+            "windows": len(windows)}
 
 
 def seed_main():
@@ -178,9 +198,10 @@ def seed_main():
             continue
         bh = h["behavior"]
         row = {"address": a, "winners_hit": appearances[a], "early_sol": round(spend[a], 4), "bot": h["bot"],
-               "bot_reasons": "; ".join(bh["reasons"]), "swaps_found": bh["swaps"], "tx_opened": h["opened"],
+               "bot_reasons": "; ".join(bh["reasons"]), "also": "; ".join(bh["also"]), "swaps_found": bh["swaps"],
+               "tx_opened": h["opened"], "stretches": h["windows"],
                "signatures_30d": h["signatures"], "swaps_per_day": bh.get("swaps_per_day", ""),
-               "median_hold_s": bh.get("median_hold_s", ""), "flip_share": bh.get("flip_share", ""),
+               "buys_judged": bh.get("buys_judged", 0), "flip_share": bh.get("flip_share", ""),
                "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", "")}
         row.update(score_wallet(h["swaps"]))         # scored either way, so the bot calls can be checked
         row["qualifies"] = (not h["bot"]) and qualifies(row)
