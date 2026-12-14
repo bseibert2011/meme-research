@@ -10,7 +10,7 @@ from collector.gecko import Gecko, pool_row
 from collector.helius import Helius, is_wallet
 from collector.storage import DATA_DIR, save_state, write_rows
 from collector.swaps import fee_payer, parse_swap
-from collector.wallets import TX_OPTS, fetch_swaps, qualifies, score_wallet
+from collector.wallets import TX_OPTS, behavior, qualifies, score_wallet
 
 PUMP_MULT = 3.0
 PUMP_WINDOW = 24 * 3600
@@ -22,7 +22,9 @@ SAMPLE_TX_PER_POOL = 300
 MAX_SIG_PAGES = 150
 MIN_BUY_SOL = 0.1
 MAX_CANDIDATES = 150
-HISTORY_TX = 250
+HISTORY_PAGES = 3                 # up to 3,000 signatures (30 days) per candidate...
+HISTORY_TX = 400                  # ...of which up to 400 transactions are opened...
+HISTORY_SWAPS = 80                # ...stopping once 80 swaps are found
 HISTORY_DAYS = 30
 KEEP = 50
 
@@ -112,15 +114,36 @@ def early_buyers(gecko, helius, w):
 
 
 def wallet_history(helius, wallet, now):
-    sigs = helius.call("getSignaturesForAddress", [wallet, {"limit": 1000}])
+    """The wallet's swaps over the last HISTORY_DAYS, newest first until HISTORY_SWAPS swaps or HISTORY_TX transactions
+    (most of an active wallet's transactions are spam transfers, not swaps). Then the behavior checks decide whether it
+    trades like a machine; it used to be called a bot just for having 1,000 transactions in 2 days."""
+    cutoff = now.timestamp() - HISTORY_DAYS * 86400
+    sigs, before = [], None
+    for _ in range(HISTORY_PAGES):
+        params = {"limit": 1000}
+        if before:
+            params["before"] = before
+        page = helius.call("getSignaturesForAddress", [wallet, params])
+        if not page:
+            break
+        sigs += [s for s in page if (s.get("blockTime") or 0) >= cutoff and s.get("err") is None]
+        if len(page) < 1000 or (page[-1].get("blockTime") or 0) < cutoff:
+            break
+        before = page[-1]["signature"]
     if not sigs:
         return None
-    newest, oldest = sigs[0].get("blockTime") or 0, sigs[-1].get("blockTime") or 0
-    if len(sigs) == 1000 and newest - oldest < 2 * 86400:
-        return {"bot": True}
-    cutoff = now.timestamp() - HISTORY_DAYS * 86400
-    recent = [s for s in sigs if (s.get("blockTime") or 0) >= cutoff and s.get("err") is None][:HISTORY_TX]
-    return {"bot": False, "swaps": fetch_swaps(helius, wallet, recent)}
+    swaps, opened = [], 0
+    for s in sigs:                                   # newest first
+        if opened >= HISTORY_TX or len(swaps) >= HISTORY_SWAPS or helius.blocked:
+            break
+        tx = helius.call("getTransaction", [s["signature"], TX_OPTS])
+        opened += 1
+        sw = parse_swap(tx, wallet)
+        if sw:
+            swaps.append(sw)
+    swaps.reverse()
+    b = behavior(swaps)
+    return {"bot": b["bot"], "swaps": swaps, "behavior": b, "opened": opened, "signatures": len(sigs)}
 
 
 def seed_main():
@@ -153,10 +176,14 @@ def seed_main():
             break
         if not h:
             continue
-        row = {"address": a, "winners_hit": appearances[a], "early_sol": round(spend[a], 4), "bot": h["bot"]}
-        if not h["bot"]:
-            row.update(score_wallet(h["swaps"]))
-            row["qualifies"] = qualifies(row)
+        bh = h["behavior"]
+        row = {"address": a, "winners_hit": appearances[a], "early_sol": round(spend[a], 4), "bot": h["bot"],
+               "bot_reasons": "; ".join(bh["reasons"]), "swaps_found": bh["swaps"], "tx_opened": h["opened"],
+               "signatures_30d": h["signatures"], "swaps_per_day": bh.get("swaps_per_day", ""),
+               "median_hold_s": bh.get("median_hold_s", ""), "flip_share": bh.get("flip_share", ""),
+               "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", "")}
+        row.update(score_wallet(h["swaps"]))         # scored either way, so the bot calls can be checked
+        row["qualifies"] = (not h["bot"]) and qualifies(row)
         scored.append(row)
     keep = sorted([r for r in scored if r.get("qualifies")], key=lambda r: -r["pnl_sol"])[:KEEP]
     stamp = now.strftime("%Y-%m-%d")
