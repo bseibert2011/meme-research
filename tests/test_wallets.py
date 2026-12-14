@@ -152,3 +152,28 @@ def test_seed_history_lists_the_whole_month_and_opens_spread_stretches(monkeypat
     assert out["opened"] == seed.HISTORY_TX and out["windows"] == seed.BLOCKS
     ts = sorted(x["ts"] for x in out["swaps"])
     assert (datetime.fromisoformat(ts[-1]) - datetime.fromisoformat(ts[0])).days >= 18      # spread over the month
+
+
+def test_parallel_workers_share_one_pace(monkeypatch, tmp_path):
+    import threading, time
+    from collector import helius as hmod
+    monkeypatch.setattr(hmod, "STATE_DIR", tmp_path)
+    monkeypatch.setattr(hmod, "MIN_GAP", 0.02)
+
+    class S:
+        times = []
+        def post(self, *a, **k):
+            S.times.append(time.time())
+            class R:
+                status_code = 200
+                def json(self):
+                    return {"result": 1}
+            return R()
+
+    h = hmod.Helius("k", session=S())
+    th = [threading.Thread(target=lambda: [h.call("getTransaction", ["x"]) for _ in range(10)]) for _ in range(4)]
+    [t.start() for t in th]
+    [t.join() for t in th]
+    ts = sorted(S.times)
+    assert h.used == 40 and len(ts) == 40
+    assert min(b - a for a, b in zip(ts, ts[1:])) > 0.015            # never faster than the pace, even with 4 workers

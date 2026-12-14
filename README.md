@@ -16,8 +16,8 @@ Data lands in `data/` as gzipped CSV files. The Helius key lives in the repo sec
 
 The seed used to call any wallet with 1,000 transactions in under 2 days a bot. On Solana nearly every active wallet
 gets there (spam airdrops count), so every candidate in the Dec 7 and Dec 13 seeds was thrown out without being scored.
-Now every signature of each candidate's last 30 days is listed and up to 1,200 transactions are opened: all of them,
-or 8 unbroken stretches of 150 spread evenly over the month, so buys and sells stay together and the whole month is
+Now every signature of each candidate's last 30 days is listed and up to 800 transactions are opened: all of them,
+or 8 unbroken stretches of 100 spread evenly over the month, so buys and sells stay together and the whole month is
 seen. A wallet is a bot only if it trades like a machine (collector/wallets.py `behavior`): about 200+ swaps a day
 over the month, half or more of its buys sold within 60 seconds (a buy only counts if we watched the minute after it,
 so a short stretch can't make a long holder look like a flipper), 3+ buy-and-sell of the same coin within 2 seconds

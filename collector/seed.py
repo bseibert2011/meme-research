@@ -2,6 +2,8 @@
 ones whose own trading history is consistently profitable. Run via the `seed` workflow."""
 import os
 import random
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -24,9 +26,12 @@ MIN_BUY_SOL = 0.1
 MAX_CANDIDATES = 150
 HISTORY_DAYS = 30                 # every signature of the last 30 days is listed (1 credit per 1,000)...
 HISTORY_PAGES = 60                # (up to 60,000 of them)...
-HISTORY_TX = 1200                 # ...and up to 1,200 transactions are opened: all of them when there are fewer,
-BLOCKS = 8                        # otherwise 8 unbroken stretches of 150 spread evenly over the 30 days, so buys and
-                                  # their sells stay together and the whole month is seen (2026-12-13)
+HISTORY_TX = 800                  # ...and up to 800 transactions are opened: all of them when there are fewer,
+BLOCKS = 8                        # otherwise 8 unbroken stretches of 100 spread evenly over the 30 days, so buys and
+                                  # their sells stay together and the whole month is seen (2026-12-13). 800, not more:
+                                  # 150 wallets x ~830 calls at the free plan's pace is ~4.6 hours, inside the job limit
+WORKERS = 4                       # wallets read at once; they share one 7.5-calls-a-second pace
+SEED_MINUTES = 300                # stop starting new wallets after this and save what is done (job limit is 340)
 KEEP = 50
 
 
@@ -168,6 +173,7 @@ def wallet_history(helius, wallet, now):
 
 def seed_main():
     now = datetime.now(timezone.utc)
+    deadline = time.time() + SEED_MINUTES * 60
     key = os.environ.get("HELIUS_API_KEY")
     if not key:
         raise SystemExit("HELIUS_API_KEY secret is missing")
@@ -187,15 +193,14 @@ def seed_main():
     cands = [a for a in appearances if appearances[a] < too_common or len(winners) < 5]
     cands.sort(key=lambda a: (-appearances[a], -spend[a]))
     cands = cands[:MAX_CANDIDATES]
-    print(f"candidate wallets: {len(cands)}  credits used: {helius.used}")
+    print(f"candidate wallets: {len(cands)}  credits used: {helius.used}", flush=True)
 
-    scored = []
-    for a in cands:
+    def one(a):
+        if helius.blocked or time.time() > deadline:
+            return None
         h = wallet_history(helius, a, now)
-        if helius.blocked:
-            break
         if not h:
-            continue
+            return None
         bh = h["behavior"]
         row = {"address": a, "winners_hit": appearances[a], "early_sol": round(spend[a], 4), "bot": h["bot"],
                "bot_reasons": "; ".join(bh["reasons"]), "also": "; ".join(bh["also"]), "swaps_found": bh["swaps"],
@@ -205,7 +210,21 @@ def seed_main():
                "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", "")}
         row.update(score_wallet(h["swaps"]))         # scored either way, so the bot calls can be checked
         row["qualifies"] = (not h["bot"]) and qualifies(row)
-        scored.append(row)
+        return row
+
+    scored, skipped = [], 0
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for i, f in enumerate(as_completed([pool.submit(one, a) for a in cands]), 1):
+            row = f.result()
+            if row:
+                scored.append(row)
+            else:
+                skipped += 1
+            if i % 10 == 0:
+                print(f"  {i}/{len(cands)} wallets read, credits {helius.used}", flush=True)
+                helius.save_credits()
+    if skipped:
+        print(f"{skipped} wallets not read (time or credit limit, or no history)", flush=True)
     keep = sorted([r for r in scored if r.get("qualifies")], key=lambda r: -r["pnl_sol"])[:KEEP]
     stamp = now.strftime("%Y-%m-%d")
     write_rows(DATA_DIR / "seed" / f"{stamp}_winners.csv.gz", winners)

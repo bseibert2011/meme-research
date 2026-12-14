@@ -1,6 +1,7 @@
 """Helius RPC client with pacing and a monthly credit guard (free plan: 1M credits, 10 req/s)."""
 import json
 import os
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -44,6 +45,7 @@ class Helius:
         self.url = f"https://mainnet.helius-rpc.com/?api-key={api_key}"
         self.s = session or requests.Session()
         self._last = 0.0
+        self._lock = threading.Lock()   # several seed workers share one pace and one credit count
         self.blocked = False
         self.errors = 0
         self.month = _month()
@@ -62,11 +64,13 @@ class Helius:
             self.blocked = True
             return None
         for attempt in range(tries):
-            wait = MIN_GAP - (time.time() - self._last)
+            with self._lock:                       # book the next free slot, then wait for it outside the lock
+                slot = max(time.time(), self._last + MIN_GAP)
+                self._last = slot
+                self.used += CREDIT_COST.get(method, 1)
+            wait = slot - time.time()
             if wait > 0:
                 time.sleep(wait)
-            self._last = time.time()
-            self.used += CREDIT_COST.get(method, 1)
             try:
                 r = self.s.post(self.url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
                                 timeout=30)
