@@ -3,16 +3,30 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
-## PRIORITY for the next review (added 2026-12-14 by Claude, main session)
-The wallet search finds no people at all. Dec 14 seed (run 49225752351, commit db98a85): 25 winners, only 133 early
-buyers found in total; 102 failed the quick screen (5,000+ transactions a day) and the 31 read in depth were all
-machines too (about 20,000 swaps a day, 97-100% sold within 60 s, sandwiches). 0 kept, state/wallets.json is empty.
-So the problem is where candidates come from, not the bot filter. Find out why (collector/seed.py early_buyers:
-300 random transactions per pool in a 4-hour window are mostly bot transactions; check whether parse_swap or
-is_wallet drops ordinary buys made through Jupiter, Photon, BullX, Trojan or other trading bots; MIN_BUY_SOL), fix it
-with tests, and start one seed run (gh workflow run seed.yml -R bseibert2011/meme-research). Credits used this month:
-about 151k of 850k. Don't start more than one seed a night.
+## 2026-12-14 (Mon) — health + the priority below (wallet search finds no people)
 
+**Health.** No failed runs in 24 h (collect runs show "cancelled" when the hourly schedule hands over to the
+long-running loop; that's normal). 100 `data:` commits in the last 24 h; largest gap 18 min (22:15 UTC). Helius:
+155,574 of 850,000 credits used this month (collect 15,315, seed 140,259). `state/last_run.json`: 0 Helius and 0
+GeckoTerminal errors, 106 coins tracked. Tests: 42 passed.
+
+**Found: every "winner" was a fake market, so every early buyer was a machine.** All 75 winners of the Dec 7, 13 and 14
+seeds were rugged or wash-traded pools taken from the top of the volume list: liquidity of fractions of a dollar
+(e.g. $0.0058, the pool was emptied), about 2,000 buyers but only 15-50 sellers in 24 h, $7-30M "volume", and "pumps"
+of 10,000x to 6,700,000x. The same tickers repeat (USQR 3 times, UOF 3, NBR 3): serial copy-paste coins. The quick
+screen and the bot filter were right; the candidates came from the wrong coins.
+
+**Fixed (8b37439).** A winner now needs $5,000+ liquidity (the collector's own bar), at least 1 seller per 10 buyers
+over 24 h, and a run-up under 1,000x (`collector/seed.py real_market`). The seed log now prints how many pools were
+real and how many were skipped. Two tests added; both failed before the fix. On the saved files, 0 of the 75 old
+winners pass. On our own Dec 12-14 snapshots, 52 of 200 coins pass and 14 of those ran 3x in a day, so the filter
+leaves real winners to study. Not checked: Jupiter Ultra-style trades whose fee is paid by a relayer are still missed
+(the buyer is taken as the fee payer); likely a small share.
+
+**Started one seed run** on the fixed code (run 49463225458, 04:27 UTC). Next review: read its log line "pools 6h-8d
+old: ... real markets" and how many people it keeps, then the `unknown_exits` share of kept wallets.
+
+**Needs Brandon.** Nothing.
 
 ## 2026-12-13 (Sun) — health
 
