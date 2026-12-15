@@ -3,7 +3,7 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
-## 2026-12-14 (Mon) — health + the priority below (wallet search finds no people)
+## 2026-12-14 (Mon) — health + the Dec 14 priority note (the wallet search finds no people; answered here)
 
 **Health.** No failed runs in 24 h (collect runs show "cancelled" when the hourly schedule hands over to the
 long-running loop; that's normal). 100 `data:` commits in the last 24 h; largest gap 18 min (22:15 UTC). Helius:
@@ -22,6 +22,10 @@ real and how many were skipped. Two tests added; both failed before the fix. On 
 winners pass. On our own Dec 12-14 snapshots, 52 of 200 coins pass and 14 of those ran 3x in a day, so the filter
 leaves real winners to study. Not checked: Jupiter Ultra-style trades whose fee is paid by a relayer are still missed
 (the buyer is taken as the fee payer); likely a small share.
+
+**Note for the coin study.** The same fakes reach the collector: 1,307 of the 2,771 tracked pools with 100+ buyers
+in a day had under 1 seller per 10 buyers, and many end with liquidity near $0. Any "which coins 3x" analysis should
+separate them first, or the fakes' made-up prices will dominate.
 
 **Started one seed run** on the fixed code (run 49463225458, 04:27 UTC). Next review: read its log line "pools 6h-8d
 old: ... real markets" and how many people it keeps, then the `unknown_exits` share of kept wallets.
