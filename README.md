@@ -38,6 +38,12 @@ trades we saw. Bots that buy every coin top the "winners hit" list, so they crow
 early buyers get one cheap call first (their last 1,000 transactions): faster than 5,000 a day means a machine, noted
 in the scores file as "quick screen" without the costly read. Up to 120 of the rest are read in depth.
 
+Real winners only (2026-12-14, nightly review): every "winner" of the Dec 7, 13 and 14 seeds (75 of 75) was a rugged or
+wash-traded pool from the top of the volume list: liquidity of fractions of a dollar, about 2,000 buyers but only 15-50
+sellers in a day, and "pumps" of 10,000x to 6,700,000x. Their early buyers can only be machines, which is why no person
+was ever found. A winner now needs $5,000+ liquidity, at least 1 seller per 10 buyers over 24 hours, and a run-up under
+1,000x (`collector/seed.py real_market`). In our own Dec 12-14 snapshots, 52 of 200 coins pass and 14 of those ran 3x.
+
 ## Schedule
 
 GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost

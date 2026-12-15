@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from collector.coins import WSOL, _parse
+from collector.coins import MIN_LIQ, WSOL, _parse
 from collector.gecko import Gecko, pool_row
 from collector.helius import Helius, is_wallet
 from collector.storage import DATA_DIR, save_state, write_rows
@@ -35,6 +35,24 @@ BLOCKS = 8                        # otherwise 8 unbroken stretches of 100 spread
 WORKERS = 4                       # wallets read at once; they share one 7.5-calls-a-second pace
 SEED_MINUTES = 290                # stop starting new wallets after this, price the bags and save (job limit is 340)
 KEEP = 50
+# A winner must be a real market (2026-12-14 review). All 75 "winners" of the Dec 7, 13 and 14 seeds were rugged or
+# wash-traded pools that top the volume list: liquidity of fractions of a dollar (pulled), about 2,000 buyers but only
+# 15-50 sellers in 24 hours, "pumps" of 10,000x to 6,700,000x. Their early buyers can only be machines, which is why
+# every seed so far found no people.
+MIN_WINNER_LIQ = MIN_LIQ          # the same $5,000 the collector asks of a new coin
+MIN_SELLER_RATIO = 0.1            # sellers / buyers over 24 h; the fake pools had 0.005-0.025, two-sided markets far more
+MAX_PUMP_MULT = 1000.0            # bigger "pumps" come from a dust trade or a pulled pool, not a run-up
+
+
+def real_market(r):
+    """True if a pool looks like a market people trade: enough liquidity now, and sellers as well as buyers."""
+    liq = r.get("liquidity_usd")
+    if liq in ("", None) or liq < MIN_WINNER_LIQ:
+        return False
+    buyers, sellers = r.get("buyers_h24"), r.get("sellers_h24")
+    if isinstance(buyers, int) and isinstance(sellers, int) and buyers > 0:
+        return sellers / buyers >= MIN_SELLER_RATIO
+    return True
 
 
 def find_pump(ohlcv, mult=PUMP_MULT, window=PUMP_WINDOW):
@@ -54,7 +72,7 @@ def find_pump(ohlcv, mult=PUMP_MULT, window=PUMP_WINDOW):
 
 
 def find_winners(gecko, now):
-    pools = {}
+    pools, fake = {}, set()
     feeds = gecko.trending_pools("24h", pages=5) + gecko.trending_pools("6h", pages=3)
     for p in range(1, 6):
         j = gecko.get("/networks/solana/pools", {"page": p, "sort": "h24_volume_usd_desc"})
@@ -65,13 +83,22 @@ def find_winners(gecko, now):
         if r["quote"] != WSOL or created is None:
             continue
         age_h = (now - created).total_seconds() / 3600
-        if 6 <= age_h <= 8 * 24 and r["mint"] not in pools:
-            pools[r["mint"]] = r
-    winners = []
+        if not 6 <= age_h <= 8 * 24 or r["mint"] in pools:
+            continue
+        if not real_market(r):
+            fake.add(r["pool"])
+            continue
+        pools[r["mint"]] = r
+    winners, broken = [], 0
     for r in sorted(pools.values(), key=lambda x: -(x["vol_h24"] or 0))[:60]:
         pump = find_pump(gecko.ohlcv(r["pool"], "hour", 1, 200))
-        if pump:
+        if pump and pump[2] > MAX_PUMP_MULT:
+            broken += 1
+        elif pump:
             winners.append({**r, "pump_start": pump[0], "pump_peak": pump[1], "pump_mult": pump[2]})
+    print(f"pools 6h-8d old: {len(pools)} real markets, {len(fake)} skipped (liquidity under ${MIN_WINNER_LIQ:,.0f} or "
+          f"under {MIN_SELLER_RATIO:.0%} sellers per buyer); {len(winners)} ran up {PUMP_MULT:g}x in a day, "
+          f"{broken} skipped as impossible (over {MAX_PUMP_MULT:,.0f}x)", flush=True)
     return sorted(winners, key=lambda x: -(x["vol_h24"] or 0))[:MAX_WINNERS]
 
 
