@@ -3,6 +3,20 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-15 (Tue) — health (deep review is Wed)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 101 `data:` commits
+in the last 24 h; largest gap 18 min (after 18:00 UTC). Helius: 202,822 of 850,000 credits used this month (collect
+19,850, seed 182,972). `state/last_run.json`: 0 Helius and 0 GeckoTerminal errors, 132 coins tracked. Tests: 42 passed.
+
+**Last night's seed run (on the fixed code) kept nobody.** 16 real-market winners, 69 early buyers scored: 49 machines,
+20 people, 0 qualify. The people's records really are poor (best: 65 finished trades on 13 days, 52% wins, but −1.4
+SOL), so the filter isn't the problem this time. `state/wallets.json` is empty, so the collector follows no wallets.
+For Wednesday: 12 of the 20 "people" look like one operator's wallet group (each spent ~1.6-3 SOL early, 24-41 swaps,
+5 coins, 4-5 coins with unknown exits, nothing sold). Check whether the bot filter should catch them.
+
+**Needs Brandon.** Nothing.
+
 ## 2026-12-14 (Mon) — health + the Dec 14 priority note (the wallet search finds no people; answered here)
 
 **Health.** No failed runs in 24 h (collect runs show "cancelled" when the hourly schedule hands over to the
