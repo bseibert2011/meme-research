@@ -12,8 +12,8 @@ in the last 24 h; largest gap 18 min (after 18:00 UTC). Helius: 202,822 of 850,0
 **Last night's seed run (on the fixed code) kept nobody.** 16 real-market winners, 69 early buyers scored: 49 machines,
 20 people, 0 qualify. The people's records really are poor (best: 65 finished trades on 13 days, 52% wins, but −1.4
 SOL), so the filter isn't the problem this time. `state/wallets.json` is empty, so the collector follows no wallets.
-For Wednesday: 12 of the 20 "people" look like one operator's wallet group (each spent ~1.6-3 SOL early, 24-41 swaps,
-5 coins, 4-5 coins with unknown exits, nothing sold). Check whether the bot filter should catch them.
+For Wednesday: 12 of the 20 "people" look like one operator's wallet group (each spent about 0.9-3 SOL early, 24-41 swaps,
+4-6 coins, 3-5 of them with unknown exits, nothing sold). Check whether the bot filter should catch them.
 
 **Needs Brandon.** Nothing.
 
