@@ -165,6 +165,14 @@ def behavior(trades, windows=None, est_swaps_per_day=None):
         out["reasons"].append(f"{sandwiches} buy-and-sell within 2 s")
     hours = {_t(x["ts"]).hour for x in tr}
     out["active_hours"] = len(hours)
+    # Diagnostic only (2026-12-17 review): "all 24 hours" is counted over the whole month, so a person whose hours shift
+    # from day to day can reach it. The share of swaps in the quietest 4 hours of the day (wrapping past midnight)
+    # shows whether there is a daily rest: near 0 for someone who sleeps at roughly the same time, about 0.17 for a
+    # wallet that trades evenly around the clock. Not used to decide anything yet.
+    by_h = [0] * 24
+    for x in tr:
+        by_h[_t(x["ts"]).hour] += 1
+    out["quietest_4h_share"] = round(min(sum(by_h[(h + k) % 24] for k in range(4)) for h in range(24)) / len(tr), 3)
     if len(tr) >= BOT_ALL_HOURS_SWAPS and len(hours) == 24:
         out["reasons"].append("trades in all 24 hours")
     buys = [x["sol"] for x in tr if x["side"] == "buy" and x["sol"] > 0]

@@ -89,6 +89,9 @@ def run_coins(gecko, helius, now):
     for p in gecko.pools_multi(list(tracked.keys())):
         r = pool_row(p)
         rows[r["pool"]] = r
+    # A pool whose GeckoTerminal call failed has no data this run: it neither counts toward death nor resets the count.
+    # Counting it as low ended 38 pools as dead on 2026-12-17 (00:30-00:45 UTC, 9 failed calls), some trading $1M+ an hour.
+    failed = getattr(gecko, "multi_failed", set())
     snaps, ended = [], []
     for addr in list(tracked.keys()):
         entry = tracked[addr]
@@ -96,7 +99,7 @@ def run_coins(gecko, helius, now):
         if r is not None:
             first = _parse(entry["first_seen"])
             snaps.append({"ts": iso, "since_first_min": round((now - first).total_seconds() / 60, 1), **r})
-        dead = update_death(entry, r)
+        dead = False if (r is None and addr in failed) else update_death(entry, r)
         if dead or expired(entry, now):
             ended.append({"ts": iso, "pool": addr, "mint": entry["mint"], "first_seen": entry["first_seen"],
                           "reason": "dead" if dead else "48h"})

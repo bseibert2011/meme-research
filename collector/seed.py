@@ -260,7 +260,8 @@ def seed_main():
                "tx_opened": h["opened"], "stretches": h["windows"],
                "signatures_30d": h["signatures"], "swaps_per_day": bh.get("swaps_per_day", ""),
                "buys_judged": bh.get("buys_judged", 0), "flip_share": bh.get("flip_share", ""),
-               "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", "")}
+               "sandwiches": bh.get("sandwiches", 0), "size_cv": bh.get("size_cv", ""), "active_hours": bh.get("active_hours", ""),
+               "quietest_4h_share": bh.get("quietest_4h_share", "")}
         held = holdings(helius, a) if unsold_mints(h["swaps"]) else {}    # 2 calls; skipped when nothing is unsold
         return row, h, held
 

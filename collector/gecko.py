@@ -72,6 +72,7 @@ class Gecko:
         self._last = 0.0
         self.calls = 0
         self.errors = 0
+        self.multi_failed = set()
 
     def get(self, path, params=None, tries=3):
         """GET with pacing + retry. Returns parsed JSON or None."""
@@ -119,11 +120,16 @@ class Gecko:
         return out
 
     def pools_multi(self, addresses):
+        """Pool objects for the addresses, 30 a call. Addresses whose call failed go in `multi_failed`: no data, which
+        is not the same as a pool the reply left out (2026-12-17 review)."""
         out = []
+        self.multi_failed = set()
         for i in range(0, len(addresses), 30):
             chunk = addresses[i:i + 30]
             j = self.get("/networks/solana/pools/multi/" + ",".join(chunk))
-            if j and j.get("data"):
+            if j is None:
+                self.multi_failed.update(chunk)
+            elif j.get("data"):
                 out.extend(j["data"])
         return out
 

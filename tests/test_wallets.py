@@ -245,3 +245,14 @@ def test_quick_screen_spots_machines_from_one_page():
     slow = [{"blockTime": 1_000_000 - i * 600} for i in range(1000)]          # 1,000 tx over ~7 days
     assert machine_rate(fast) > 20000 and machine_rate(slow) == 0
     assert machine_rate(fast[:400]) == 0                                       # fewer than 1,000: a quieter wallet
+
+
+def test_quietest_4h_share_is_diagnostic_only():
+    from collector.wallets import behavior
+    day = [{"ts": f"2026-12-{d:02d}T{h:02d}:30:00+00:00", "mint": f"M{d}{h}", "side": "buy", "sol": 0.1 + h / 100}
+           for d in range(1, 11) for h in range(8, 24)]            # trades 08:00-23:59 UTC every day, sleeps 00-08
+    b = behavior(day)
+    assert b["quietest_4h_share"] == 0.0 and not b["bot"]
+    even = [{"ts": f"2026-12-{d:02d}T{h:02d}:30:00+00:00", "mint": f"M{d}{h}", "side": "buy", "sol": 0.1 + h / 100}
+            for d in range(1, 11) for h in range(24)]
+    assert behavior(even)["quietest_4h_share"] == round(4 / 24, 3)
