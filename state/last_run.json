@@ -1,17 +1,17 @@
 {
  "coins": {
-  "candidates": 60,
-  "ended": 38,
-  "new": 0,
-  "snapshots": 56,
-  "tracked": 78
+  "candidates": 41,
+  "ended": 5,
+  "new": 12,
+  "snapshots": 90,
+  "tracked": 85
  },
- "gecko_calls": 23,
- "gecko_errors": 4,
+ "gecko_calls": 15,
+ "gecko_errors": 2,
  "helius": true,
- "helius_credits_month": 206684,
+ "helius_credits_month": 206732,
  "helius_errors": 0,
- "ts": "2026-12-17T00:45:00+00:00",
+ "ts": "2026-12-17T01:00:00+00:00",
  "wallets": {
   "note": "no wallets yet - run the seed workflow",
   "trades": 0,
