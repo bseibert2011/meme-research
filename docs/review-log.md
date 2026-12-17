@@ -19,8 +19,8 @@ Test added; it failed before the fix.
 
 **Seed scoring, checked on the Dec 15 seed (69 scored, 20 people, 0 kept).**
 - Last night's question: the 12-wallet group. Each wallet spent 0.9-3 SOL early and made about 30 swaps on 4-6 coins,
-  with 0 finished trades and 3-5 coins that left the wallet unsold. One (819 transactions, 800 read) has 17 of 19
-  coins unaccounted for. That fits one operator moving tokens between his own wallets. They can't qualify (8+
+  with 0 finished trades and 3-5 coins that left the wallet unsold. Every transaction of theirs was read (119-328
+  each), so those coins weren't sold in a stretch we skipped. That fits one operator moving tokens between his own wallets. They can't qualify (8+
   finished trades are needed), so the bot filter missing them costs nothing. No change.
 - **The "trades in all 24 hours" bot rule may be throwing out the only good wallets.** It counts hours over the whole
   month, not per day, so someone whose trading hours shift from day to day can trip it. In this seed it was the only
