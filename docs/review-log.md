@@ -3,6 +3,42 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-16 (Wed) — deep review: meme-research
+
+**Health.** No failed runs in 24 h (collect runs show "cancelled" at the hourly hand-over, as normal). 100 `data:`
+commits in the last 24 h; largest gap 19 min (after 00:05 UTC). Helius: 207,408 of 850,000 credits used this month
+(collect 24,436, seed 182,972). `state/last_run.json`: 0 errors, 126 coins tracked. Tests: 44 passed.
+
+**Found and fixed: a failed GeckoTerminal call marked live coins "dead" (d8469e4).** At 00:30 and 00:45 UTC GeckoTerminal
+calls failed (5 and 4 errors). Whole batches of 30 pools came back empty: 143 coins were snapshotted at 00:15, then 90,
+then 56. A missing pool counted as "no volume", so 38 pools were ended as dead. Some had just traded $1.2M an hour
+with $70k liquidity. Since Dec 7, 46 of 5,878 "dead" endings had a run with no data (8 on Dec 13, 38 tonight). 28 of
+those coins last traded $100+ an hour, and 17 traded $10k+. This matters because "dead" is the outcome the coin study
+measures. Now a pool whose call failed counts as no data. A pool left out of a reply that worked still counts as low.
+Test added; it failed before the fix.
+
+**Seed scoring, checked on the Dec 15 seed (69 scored, 20 people, 0 kept).**
+- Last night's question: the 12-wallet group. Each wallet spent 0.9-3 SOL early and made about 30 swaps on 4-6 coins,
+  with 0 finished trades and 3-5 coins that left the wallet unsold. One (819 transactions, 800 read) has 17 of 19
+  coins unaccounted for. That fits one operator moving tokens between his own wallets. They can't qualify (8+
+  finished trades are needed), so the bot filter missing them costs nothing. No change.
+- **The "trades in all 24 hours" bot rule may be throwing out the only good wallets.** It counts hours over the whole
+  month, not per day, so someone whose trading hours shift from day to day can trip it. In this seed it was the only
+  reason for 6 of the 49 bot calls. Three of those 6 would otherwise qualify, and they're the only 3 in the whole seed
+  that would: 54-87 finished trades on 11-24 days, 51-57% wins, +0.87 to +2.37 SOL, typical hold 19-60 min, 0
+  buy-and-sell within 2 s, 2-28% of buys sold within 60 s. This is the same kind of mistake as the old bot filter.
+  The saved scores can't show whether they rest daily, so I haven't changed the rule. I added a diagnostic column,
+  `quietest_4h_share` (share of swaps in the quietest 4 hours of the day: near 0 if someone sleeps at roughly the same
+  time, about 0.17 around the clock). It decides nothing. The next seed run (started by hand) records it. I tried to
+  start one tonight, and the nightly run wasn't allowed to. The next review decides the rule from that column.
+- Coins that left the wallet unsold, for those 3 wallets: 11 of 81, 0 of 54, and 19 of 106 coins. The 19 belong
+  to a wallet with 10,174 transactions in 30 days, of which only 800 were read, so unread stretches explain them.
+
+**Also checked, no problem:** coins are tracked no longer than 48 h (the oldest now is 46.6 h). 2,433 new coins in 2
+days, with holder stats on every one. Every snapshot run since Dec 15 is there (219 files).
+
+**Needs Brandon.** Nothing.
+
 ## 2026-12-15 (Tue) — health (deep review is Wed)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 101 `data:` commits
