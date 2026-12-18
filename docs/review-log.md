@@ -3,6 +3,21 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-17 (Thu) — health (deep review is Wed/Sat)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
+in the last 24 h; largest gap 18 min (after 16:00 UTC). Helius: 212,096 of 850,000 credits used this month (collect
+29,124, seed 182,972). `state/last_run.json`: 0 Helius and 0 GeckoTerminal errors, 136 coins tracked.
+
+**The wallet search is stalled.** The last seed run was Dec 15 (kept 0 wallets), so the collector has followed no
+wallets for 3 days. The seed workflow only starts by hand (`workflow_dispatch`, no schedule). Last night's plan was to
+decide the "trades in all 24 hours" bot rule from the new `quietest_4h_share` column on the next seed run. No run has
+happened, so that can't be done. I tried to start one tonight; auto mode blocked it, as it did last night. A run costs
+about 45-125k credits, well within what's left this month.
+
+**NEEDS BRANDON.** The wallet search hasn't run since Dec 15 because it only starts by hand. Start the "seed-wallets"
+run in GitHub Actions (or OK running it on a schedule, e.g. weekly)?
+
 ## 2026-12-16 (Wed) — deep review: meme-research
 
 **Health.** No failed runs in 24 h (collect runs show "cancelled" at the hourly hand-over, as normal). 100 `data:`
