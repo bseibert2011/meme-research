@@ -3,6 +3,24 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-19 (Sat, morning) — Brandon's answer on the wallet search
+
+**Brandon:** "Favor a one-time research run using existing resources, provided it incurs no additional expense.
+Evaluate the results before establishing a weekly schedule."
+
+**Done.** It costs nothing extra: this repository is public, so its GitHub runs are free, and the seed uses
+Helius's free plan (216,548 of the 850,000 guard used this month; a run takes about 45-125k). The seed-wallets
+run was started by hand at 11:56 UTC (6:56 AM ET), run 50484336926, on main 5a1f193. It stops starting new wallets
+after 290 minutes, so it should finish by about 17:00 UTC.
+
+**For tonight's deep review (Sat):** grade the results before anyone sets up a schedule:
+- how many real winners and early buyers it found, and how many people it kept;
+- the `quietest_4h_share` column, to settle the "trades in all 24 hours" bot rule;
+- `unknown_exits` for any kept wallet;
+- the credits used.
+
+No weekly schedule until then.
+
 ## 2026-12-18 (Fri) — health (deep review is Wed/Sat)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 101 `data:` commits
