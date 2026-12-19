@@ -3,6 +3,21 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-18 (Fri) — health (deep review is Wed/Sat)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 101 `data:` commits
+in the last 24 h; largest gap 15.5 min (after 13:03 UTC). Helius: 216,548 of 850,000 credits used this month
+(collect 33,576, seed 182,972). `state/last_run.json` (04:30 UTC): 0 Helius and 0 GeckoTerminal errors, 149 coins
+tracked, 10 new.
+
+**The wallet search is still stalled.** The last seed run is still Dec 15, and `state/wallets.json` holds no
+wallets, so the collector has followed no wallets for 4 days. The `quietest_4h_share` column that should decide the
+"trades in all 24 hours" bot rule needs a new seed run. The seed only starts by hand, and the nightly review may not
+start workflows.
+
+**Needs Brandon.** Still last night's question: start the "seed-wallets" run in GitHub Actions, or OK a weekly
+schedule for it?
+
 ## 2026-12-17 (Thu) — health (deep review is Wed/Sat)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
