@@ -256,3 +256,18 @@ def test_quietest_4h_share_is_diagnostic_only():
     even = [{"ts": f"2026-12-{d:02d}T{h:02d}:30:00+00:00", "mint": f"M{d}{h}", "side": "buy", "sol": 0.1 + h / 100}
             for d in range(1, 11) for h in range(24)]
     assert behavior(even)["quietest_4h_share"] == round(4 / 24, 3)
+
+
+def test_unknown_exits_show_their_worst_case():
+    """Nightly review 2026-12-19: in the Dec 19 seed, 3 of the 7 kept wallets had 28-41% of their coins as unknown
+    exits (F3qp: 82 unknown vs 117 sold), which stay out of the score. A coin dumped or burned in a stretch we didn't
+    read is a loss we can't see, so the scores file now shows what was spent on them and the result if all were lost."""
+    from collector.wallets import score_wallet
+    trades = [t("A", "buy", 1.0, 1000, _ts(0)),                                   # bought, gone, never seen sold
+              t("C", "buy", 1.0, 1000, _ts(5)), t("C", "sell", 0.3, 300, _ts(50)),  # 30% sold, rest gone
+              t("B", "buy", 1.0, 1000, _ts(10)), t("B", "sell", 2.0, 1000, _ts(900))]
+    s = score_wallet(trades, {}, {})
+    assert s["unknown_exits"] == 2 and s["pnl_sol"] == 1.0
+    assert s["unknown_cost_sol"] == round(1.0 + 0.7, 6)
+    assert s["pnl_sol_if_unknown_lost"] == round(1.0 - 1.7, 6)
+    assert score_wallet(trades)["unknown_cost_sol"] == ""                 # holdings unknown: can't tell

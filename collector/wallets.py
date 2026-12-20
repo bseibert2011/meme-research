@@ -73,7 +73,7 @@ def score_wallet(trades, held=None, price_sol=None):
     price_sol = price_sol or {}
     pnls, holds, days = [], [], set()
     sold_n = held_n = unknown_n = 0
-    held_value = 0.0
+    held_value = unknown_cost = 0.0
     for mint, p in _positions(trades).items():
         if p["bought"] <= 0:
             continue
@@ -90,6 +90,7 @@ def score_wallet(trades, held=None, price_sol=None):
             pnls.append(p["got"] + value - p["spent"])
         else:
             unknown_n += 1
+            unknown_cost += max(p["spent"] - p["got"], 0.0)
     wins = sum(1 for x in pnls if x > 0)
     positive = sum(x for x in pnls if x > 0)
     return {
@@ -97,6 +98,10 @@ def score_wallet(trades, held=None, price_sol=None):
         "held_bags": held_n,                    # bought, never sold, still held: counted at today's value
         "held_value_sol": round(held_value, 6),
         "unknown_exits": unknown_n if held is not None else "",
+        # Worst case for the coins we can't see the end of (nightly review 2026-12-19): what they cost, and the
+        # result if every one was lost. A coin dumped or burned in an unread stretch is a loss the score can't see.
+        "unknown_cost_sol": round(unknown_cost, 6) if held is not None else "",
+        "pnl_sol_if_unknown_lost": round(sum(pnls) - unknown_cost, 6) if held is not None else "",
         "never_sold_share": round(held_n / (sold_n + held_n), 4) if held is not None and sold_n + held_n else "",
         "trades_counted": len(pnls),
         "wins": wins,

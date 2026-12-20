@@ -102,8 +102,9 @@ def find_winners(gecko, now):
     return sorted(winners, key=lambda x: -(x["vol_h24"] or 0))[:MAX_WINNERS]
 
 
-def window_signatures(helius, address, start, end):
-    """Page back through an address's history and return signatures with start <= blockTime <= end."""
+def window_signatures(helius, address, start, end, stats=None):
+    """Page back through an address's history and return signatures with start <= blockTime <= end. stats (a dict),
+    if given, counts "capped" when MAX_SIG_PAGES ran out before the window's start was reached."""
     found, before = [], None
     for _ in range(MAX_SIG_PAGES):
         params = {"limit": 1000}
@@ -119,10 +120,16 @@ def window_signatures(helius, address, start, end):
         if (page[-1].get("blockTime") or 0) < start or len(page) < 1000:
             return found
         before = page[-1]["signature"]
+    if stats is not None:
+        stats["capped"] = stats.get("capped", 0) + 1
     return found
 
 
-def early_buyers(gecko, helius, w):
+def early_buyers(gecko, helius, w, stats=None):
+    """stats (a dict), if given, counts why the window's transactions did or didn't give an early buyer (nightly review
+    2026-12-19: 13 of 23 real winners on Dec 19 and 10 of 16 on Dec 15 gave none, and the log couldn't say why)."""
+    st = stats if stats is not None else {}
+    bump = lambda k, n=1: st.__setitem__(k, st.get(k, 0) + n)
     start, end = w["pump_start"] - BUY_WINDOW_BEFORE, w["pump_start"] + BUY_WINDOW_AFTER
     j = gecko.get(f"/networks/solana/tokens/{w['mint']}/pools", {"page": 1})
     pools = [pool_row(p) for p in (j or {}).get("data") or []][:3] or [w]
@@ -130,18 +137,31 @@ def early_buyers(gecko, helius, w):
     for p in pools:
         created = _parse(p["created_at"])
         sniper_cutoff = created.timestamp() + SNIPER_SECONDS if created else 0
-        sigs = window_signatures(helius, p["pool"], start, end)
+        sigs = window_signatures(helius, p["pool"], start, end, st)
+        bump("pools")
+        bump("window_sigs", len(sigs))
         if len(sigs) > SAMPLE_TX_PER_POOL:
             sigs = random.Random(0).sample(sigs, SAMPLE_TX_PER_POOL)
         for s in sigs:
             if (s.get("blockTime") or 0) <= sniper_cutoff:
+                bump("sniper")
                 continue
             tx = helius.call("getTransaction", [s["signature"], TX_OPTS])
+            bump("opened")
+            if not tx:
+                bump("no_tx")
+                continue
             payer = fee_payer(tx)
             if not payer or not is_wallet(payer):
+                bump("not_wallet")
                 continue
             sw = parse_swap(tx, payer)
-            if sw and sw["side"] == "buy" and sw["mint"] == w["mint"] and sw["sol"] >= MIN_BUY_SOL:
+            if not (sw and sw["side"] == "buy" and sw["mint"] == w["mint"]):
+                bump("not_buy")
+            elif sw["sol"] < MIN_BUY_SOL:
+                bump("small")
+            else:
+                bump("kept")
                 buyers[payer] += sw["sol"]
         if helius.blocked:
             break
@@ -220,8 +240,13 @@ def seed_main():
 
     appearances, spend = defaultdict(int), defaultdict(float)
     for w in winners:
-        b = early_buyers(gecko, helius, w)
-        print(f"  {w['name']}: x{w['pump_mult']} early buyers={len(b)}")
+        st = {}
+        b = early_buyers(gecko, helius, w, st)
+        g = lambda k: st.get(k, 0)
+        print(f"  {w['name']}: x{w['pump_mult']} early buyers={len(b)} (pools {g('pools')}, window txs "
+              f"{g('window_sigs')}, page limit hit {g('capped')}, sniper-time {g('sniper')}, opened {g('opened')}: "
+              f"no tx {g('no_tx')}, not a wallet {g('not_wallet')}, not a buy of this coin {g('not_buy')}, "
+              f"under {MIN_BUY_SOL:g} SOL {g('small')}, buys kept {g('kept')})", flush=True)
         for wallet, sol in b.items():
             appearances[wallet] += 1
             spend[wallet] += sol

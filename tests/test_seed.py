@@ -72,3 +72,61 @@ def test_winners_skip_impossible_pumps():
     pools = [_pool("BROKEN", "M4", 40_000, 900, 500, 2_000_000)]
     g = FakeGecko(pools, {"BROKEN": bars([0.000001, 1, 1.2, 1.1])})   # a dust trade makes a 1,200,000x "pump"
     assert S.find_winners(g, datetime(2026, 12, 14, 6, 0, tzinfo=timezone.utc)) == []
+
+
+# ---- why a winner gave no early buyers (nightly review 2026-12-19): 13 of 23 real winners on Dec 19 and 10 of 16 on
+# Dec 15 gave 0 early buyers, and the log can't say why. The seed now counts each reason, at no extra cost.
+class FakeHelius:
+    blocked = False
+
+    def __init__(self, pages, txs):
+        self.pages, self.txs, self.calls = pages, txs, 0
+
+    def call(self, method, params):
+        self.calls += 1
+        if method == "getSignaturesForAddress":
+            before = params[1].get("before")
+            i = 0 if before is None else int(before.split("-")[1]) + 1
+            return self.pages[i] if i < len(self.pages) else []
+        return self.txs.get(params[0])
+
+
+def _sig_pages(n_pages, t_of):
+    return [[{"signature": f"s{p}_{k}" if k < 999 else f"p-{p}", "blockTime": t_of(p, k), "err": None}
+             for k in range(1000)] for p in range(n_pages)]
+
+
+def test_window_signatures_says_when_the_page_limit_stopped_it(monkeypatch):
+    monkeypatch.setattr(S, "MAX_SIG_PAGES", 3)
+    h = FakeHelius(_sig_pages(5, lambda p, k: 10_000 - p * 1000 - k), {})   # every page newer than the window
+    stats = {}
+    assert S.window_signatures(h, "POOL", 100, 200, stats) == []
+    assert stats["capped"] == 1
+
+
+def test_early_buyers_counts_why_transactions_were_not_buyers(monkeypatch):
+    from solders.keypair import Keypair
+
+    def buy_tx(wallet, mint, sol):
+        return {"blockTime": 9_000, "slot": 1,
+                "transaction": {"signatures": ["S"], "message": {"accountKeys": [{"pubkey": wallet}, {"pubkey": "POOL"}]}},
+                "meta": {"err": None, "preBalances": [int(5e9), 0], "postBalances": [int(5e9 - sol * 1e9), 0],
+                         "preTokenBalances": [], "postTokenBalances": [
+                             {"accountIndex": 1, "mint": mint, "owner": wallet,
+                              "uiTokenAmount": {"uiAmount": 100.0, "amount": "100000000", "decimals": 6}}]}}
+
+    w = {"mint": "MINT", "pump_start": 10_000, "pool": "POOL", "created_at": "1970-01-01T00:00:00Z", "name": "X"}
+    sigs = [[{"signature": "a", "blockTime": 9_000, "err": None}, {"signature": "b", "blockTime": 9_100, "err": None},
+             {"signature": "c", "blockTime": 9_200, "err": None}]]
+    good = str(Keypair().pubkey())                                         # an ordinary (on-curve) wallet
+    txs = {"a": buy_tx(good, "MINT", 0.5), "b": buy_tx(good, "MINT", 0.05), "c": None}
+    h = FakeHelius(sigs, txs)
+
+    class G:
+        def get(self, *a, **k):
+            return {"data": []}
+    stats = {}
+    buyers = S.early_buyers(G(), h, w, stats)
+    assert dict(buyers) == {good: 0.5}
+    assert stats["window_sigs"] == 3 and stats["opened"] == 3
+    assert stats["kept"] == 1 and stats["small"] == 1 and stats["no_tx"] == 1

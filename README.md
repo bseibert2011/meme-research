@@ -31,6 +31,9 @@ current token holdings are read (both token programs) and every coin it bought, 
 today's GeckoTerminal price (no price = dead = worth 0). Coins neither sold nor still held (moved out, or sold in a
 stretch we didn't read) stay out of the score and are counted in `unknown_exits`. New columns: `held_bags`,
 `held_value_sol`, `never_sold_share` (how often it never sold), `trades_counted`.
+Since 2026-12-19 (nightly review) `unknown_cost_sol` shows what the unknown exits cost and
+`pnl_sol_if_unknown_lost` the result if every one of them was lost (the score itself is unchanged); the seed log also says,
+for each winner, why its window's transactions did or didn't give early buyers.
 
 Quick screen (2026-12-14): the Dec 14 seed read 92 early buyers of winners in depth and every one was a machine:
 about 20,000 swaps a day, 97-100% of buys sold within 60 seconds, hundreds of sandwiches, and losing money on the
