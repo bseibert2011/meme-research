@@ -3,6 +3,51 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-19 (Sat, night) — deep review: meme-research, the one-time wallet search graded
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
+in the last 24 h; largest gap 15.3 min (after 22:03 UTC). Helius: 297,028 of 850,000 credits this month (collect
+38,778, seed 258,250). `state/last_run.json` (04:15 UTC): 0 Helius and 0 GeckoTerminal errors, 123 coins tracked,
+7 wallets followed. Tests: 47 passed.
+
+**The seed run (50484336926, 11:56-16:00 UTC), graded.**
+- Credits: 75,278 (182,972 → 258,250 in the seed's file). Within the free plan.
+- Real winners: 23 (29 real markets; 53 skipped as rugged or wash-traded, 3 as impossible pumps). **But 13 of the 23
+  gave 0 early buyers** (Santa, TRD, BAWK, EARTH and 9 more), as did 10 of 16 on Dec 15. Only 10 winners gave anyone:
+  155 early buyers in all. The log couldn't say why (page limit, failed reads, non-wallets or small buys).
+- 155 early buyers → 9 machines on the quick screen → 120 read in depth → 54 people → **7 kept**. Most people failed
+  by losing money (21 of 47: win rate under 45% and a loss).
+- `unknown_exits` (coins bought, then neither seen sold nor still held), for the 7 kept: 0, 0, 0, 5 of 13, 9 of 79,
+  55 of 197 and **82 of 199 (F3qp)**. Those stay out of the score, so a dumped or burned bag is a loss we can't see.
+- Live, first 12 hours (16:25-04:07 UTC): 4 of the 7 traded, 297 swaps. Finished round trips: 2XFV 32 (24 wins,
+  +3.3 SOL), 2TM8 11 (6 wins, +0.7), F3qp 17 (9 wins, +0.6). Too early to judge.
+
+**The "trades in all 24 hours" bot rule, from `quietest_4h_share`: keep it as it is.**
+- 15 wallets were called bots only for this rule. 12 of them would otherwise have qualified (more than the 7 kept).
+- Their quietest 4 hours hold 3.2-10.6% of their swaps (median 7.3%). The 54 people: 0-6.7% (median 1.2%).
+- A wallet that trades evenly reads as about 11% here, not 17% (10th percentile 8%; 300 simulations at 150-200
+  transactions a day). Our 8 stretches don't watch every hour of the day equally. So the 15 have a daily dip but no
+  real rest: in between.
+- 8 of the 15 look alike: trades on 9-11 days, 210-282 coins, 100-190 swaps a day, wins 55-75%, best coin 4-11%.
+  Two kept wallets fit the same pattern with 22-23 active hours (F3qp, 2XFV). Live, they bought 20 of the same 31
+  coins in 12 hours, 2XFV usually 3-7 hours first. Loosening the rule would mostly add this group, so I didn't.
+
+**Fixed (17a917a), no extra Helius calls, qualification unchanged.** Tests added; both failed before the change.
+- The scores file now shows `unknown_cost_sol` and `pnl_sol_if_unknown_lost` (the result if every unknown exit was a
+  total loss).
+- Each winner's line in the seed log now counts its window transactions, page-limit hits, failed reads, non-wallets,
+  non-buys and buys under 0.1 SOL. The next seed run will show why 13 winners gave nobody.
+
+**Data quality.** "Dead" endings since the Dec 16 fix: no ending had an hour of $10k+ before it (Dec 19: 1,135
+endings, 1 over $1k). 13 of 3,399 endings on Dec 17-19 (0.4%) came back: re-found later as new coins and tracked
+again, 5 of them from the Dec 17 outage the Dec 16 fix covers. Small; noted only.
+
+**Recurring schedule: my recommendation is not yet.** Watch a week of the 7 wallets' live trades (that costs only the
+collector's credits). The next seed run's log will then show why most winners give no early buyers.
+
+**NEEDS BRANDON.** Hold off on a weekly wallet search for a week while we watch how the 7 wallets really trade
+(recommended), or start a weekly search now?
+
 ## 2026-12-19 (Sat, morning) — Brandon's answer on the wallet search
 
 **Brandon:** "Favor a one-time research run using existing resources, provided it incurs no additional expense.
