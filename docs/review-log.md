@@ -8,7 +8,7 @@ with tests and lists what needs Brandon. Newest first.
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
 in the last 24 h; largest gap 15.4 min (after 05:33 UTC). Helius: 302,654 of 850,000 credits this month (collect
 44,404, seed 258,250; no seed run since Dec 19). `state/last_run.json` (04:15 UTC): 0 Helius and 0 GeckoTerminal
-errors, 131 coins tracked, 7 wallets followed. Wallet swaps came in on 70 of the last 88 runs. Tests: 47 passed.
+errors, 131 coins tracked, 7 wallets followed. Wallet swaps came in on 82 of the last 101 runs. Tests: 47 passed.
 Nothing needs Brandon beyond last night's question (weekly wallet search: hold for a week, recommended).
 
 ## 2026-12-19 (Sat, night) — deep review: meme-research, the one-time wallet search graded
