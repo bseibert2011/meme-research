@@ -3,6 +3,14 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-21 (Mon) — health (deep review was crypto-bot)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
+in the last 24 h; largest gap 15.7 min (after 00:03 UTC). Helius: 307,906 of 850,000 credits this month (collect
+49,656, seed 258,250; no seed run since Dec 19). `state/last_run.json` (04:15 UTC): 0 Helius and 0 GeckoTerminal
+errors, 131 coins tracked, 7 wallets followed. Tests: 47 passed. Nothing new needs Brandon (the weekly wallet-search
+question of Dec 19 is still open).
+
 ## 2026-12-20 (Sun) — health (deep review was crypto-bot, which changed most this week)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 100 `data:` commits
