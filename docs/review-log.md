@@ -3,6 +3,49 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-23 (Wed) — deep review: meme-research, the 7 wallets' first 4.5 days live
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal; GitHub's hourly restarter
+fired only 5 times, but the collector restarts itself). 101 `data:` commits in the last 24 h; largest gap 18.3 min
+(after 10:03 UTC). Helius: 318,369 of 850,000 credits this month (collect 60,119, seed 258,250; no seed run since
+Dec 19). GeckoTerminal: 0 errors. 125 coins tracked. Tests: 50 passed (47 + 3 new). No code changed since Dec 19.
+
+**Found and fixed: the live tracker was losing most of 2TM8's trades (ba7d4ec).**
+- `helius_errors` was 0 on every run until Dec 22 10:30 UTC. Since then 94 of 121 runs with new transactions had
+  errors (301 in all). The coin checks had no gaps, so all of them came from reading the wallets' transactions.
+- They follow one wallet: in the 90 runs where only 2TM8 had new transactions, 84 had errors (277) and 14 swaps came
+  through. 2TM8 logged 208 swaps on Dec 21, then 12 on Dec 22 and 9 on Dec 23. F3qp's 69 swaps since 00:09 UTC
+  came through with 0 errors.
+- The cursor moved past each failed transaction, so those trades were gone for good. 2TM8 is the best of the 7 (+16.3
+  SOL in the seed), so its live record from Dec 22 on is incomplete.
+- Now a failed transaction is tried again on the next 3 runs, then given up and counted (`tx_failed`, `recovered`,
+  `given_up`, `retry_waiting` in `state/last_run.json`). That's at most 60 extra calls a run, about 1 credit each.
+- `helius_error_kinds` now records Helius's reason. The log never said why, and this session can't reach Helius.
+- The ~277 trades already lost can't be recovered without a backfill run.
+- Tests added; they failed before the change.
+
+**The 7 wallets live, Dec 19 16:25 to Dec 24 04:15 UTC (1,085 swaps), counting open coins too.**
+- 2TM8: 36 round trips, 20 wins, +11.55 SOL. 1 coin still open (0.49 SOL in, worth about 0.15 now). Incomplete since
+  Dec 22 (above).
+- F3qp: 81 round trips, 46 wins, +0.55 SOL. 26 open (3.92 SOL in): 15 we track are worth 1.48 SOL now, 11 we don't.
+- 2XFV: 60 round trips, 32 wins, +0.46 SOL. Silent since Dec 21 15:48 UTC (its cursor hasn't moved, so no new
+  transactions, not lost ones).
+- Aowq: 1 coin, two trips. +4.8 SOL on Dec 21, then 13.8 SOL in and 2.9 out on Dec 22-23: -6.09 SOL in all.
+- BBzP: 2 round trips, -0.19 SOL, 4 open (1.24 SOL in, 2 tracked worth 0.19).
+- BfHX and 9aMR: no trades at all in 4.5 days.
+- Only round trips were counted on Dec 19. With open coins valued (untracked ones at 0), the 7 together are about
+  +2.5 SOL: 2TM8 +11.2, the other six -8.8.
+
+**Also found, noted only:**
+- 29 of 2TM8's swaps are SOL↔USDC: it parks money in dollars. The tracker and the seed score count USDC as a coin, so
+  a trip to dollars and back counts as a "trade" that wins or loses with SOL's price.
+- In the 4.5 days that was 1 open "position" (27.06 SOL in, 17.91 out), which I left out above. In the seed it adds
+  at most one trade per wallet. Leaving stablecoins out of the score is a small scoring change, best done before the
+  next seed run.
+
+**NEEDS BRANDON.** The weekly wallet-search question of Dec 19 is still open. Holding off still looks right: in 4.5
+days, 2 of the 7 wallets never traded, 1 went silent, and only 2TM8 made real money.
+
 ## 2026-12-22 (Tue) — health (deep review was options-bot)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hourly hand-over, as normal). 99 `data:` commits
