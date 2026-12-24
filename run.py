@@ -33,6 +33,7 @@ def main():
     if helius:
         helius.save_credits()
         summary["helius_credits_month"], summary["helius_errors"] = helius.used, helius.errors
+        summary["helius_error_kinds"] = getattr(helius, "error_kinds", {})
     text = json.dumps(summary, indent=1)
     if key:
         text = text.replace(key, "***")   # never let the key reach a committed file

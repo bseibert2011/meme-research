@@ -196,19 +196,31 @@ def qualifies(s):
             and s["pnl_sol"] > 0 and s["best_share"] <= MAX_BEST_SHARE)
 
 
-def fetch_swaps(helius, wallet, sigs):
-    """sigs: list of signature dicts (newest first). Returns parsed swaps, oldest first."""
+def fetch_swaps(helius, wallet, sigs, failed=None):
+    """sigs: list of signature dicts (newest first). Returns parsed swaps, oldest first. failed (a list), if given,
+    collects the signatures whose transaction couldn't be loaded (Helius error, or no answer)."""
     out = []
     for s in reversed(sigs):
         if s.get("err") is not None:
             continue
-        tx = helius.call("getTransaction", [s["signature"], TX_OPTS])
         if helius.blocked:
-            break
+            if failed is not None:
+                failed.append(s["signature"])
+            continue
+        tx = helius.call("getTransaction", [s["signature"], TX_OPTS])
+        if tx is None and failed is not None:
+            failed.append(s["signature"])
         sw = parse_swap(tx, wallet)
         if sw:
             out.append(sw)
     return out
+
+
+# Retries (nightly review 2026-12-23). The cursor moves past every new signature, so a transaction that failed to load
+# was lost for good: from Dec 22 10:30 UTC most of 2TM8's did (277 Helius errors in 90 runs, 14 swaps kept against 208
+# on Dec 21). A failed one is now tried again on the next few runs, then given up and counted.
+RETRY_RUNS = 4                  # runs a failed transaction is tried in all (the first try included)
+MAX_RETRY_PER_RUN = 60          # retries per run at most (1 credit each)
 
 
 def run_wallets(helius, now, deadline=None):
@@ -217,13 +229,32 @@ def run_wallets(helius, now, deadline=None):
     if not wallets:
         return {"wallets": 0, "trades": 0, "note": "no wallets yet - run the seed workflow"}
     cursor = load_state("wallet_cursor", {})
+    retry = load_state("wallet_retry", {})          # {wallet: {signature: runs tried}}
     rows, busy = [], 0
-    skipped = 0
+    skipped = failed_n = recovered = given_up = 0
+    budget = MAX_RETRY_PER_RUN
     for w in wallets:
         if deadline and time.time() > deadline:
             skipped += 1
             continue
         addr = w["address"]
+        waiting = retry.get(addr, {})
+        for sig in list(waiting):
+            if budget <= 0 or helius.blocked:
+                break
+            budget -= 1
+            tx = helius.call("getTransaction", [sig, TX_OPTS])
+            if tx is not None:
+                del waiting[sig]
+                recovered += 1
+                sw = parse_swap(tx, addr)
+                if sw:
+                    rows.append(sw)
+            else:
+                waiting[sig] += 1
+                if waiting[sig] >= RETRY_RUNS:
+                    del waiting[sig]
+                    given_up += 1
         params = {"limit": MAX_NEW_TX_PER_RUN}
         if cursor.get(addr):
             params["until"] = cursor[addr]
@@ -232,14 +263,24 @@ def run_wallets(helius, now, deadline=None):
         sigs = helius.call("getSignaturesForAddress", [addr, params])
         if helius.blocked:
             break
-        if not sigs:
-            continue
-        if len(sigs) >= MAX_NEW_TX_PER_RUN:
-            busy += 1
-        cursor[addr] = sigs[0]["signature"]
-        if params.get("until"):
-            rows.extend(fetch_swaps(helius, addr, sigs))
+        if sigs:
+            if len(sigs) >= MAX_NEW_TX_PER_RUN:
+                busy += 1
+            cursor[addr] = sigs[0]["signature"]
+            if params.get("until"):
+                failed = []
+                rows.extend(fetch_swaps(helius, addr, sigs, failed))
+                failed_n += len(failed)
+                for sig in failed:
+                    waiting[sig] = waiting.get(sig, 0) + 1
+        if waiting:
+            retry[addr] = waiting
+        else:
+            retry.pop(addr, None)
     stamp = now.strftime("%Y-%m-%d/%H%M")
     write_rows(DATA_DIR / "wallet_trades" / f"{stamp}.csv.gz", rows)
     save_state("wallet_cursor", cursor)
-    return {"wallets": len(wallets), "trades": len(rows), "maxed_out": busy, "skipped_for_time": skipped}
+    save_state("wallet_retry", retry)
+    return {"wallets": len(wallets), "trades": len(rows), "maxed_out": busy, "skipped_for_time": skipped,
+            "tx_failed": failed_n, "recovered": recovered, "given_up": given_up,
+            "retry_waiting": sum(len(v) for v in retry.values())}

@@ -271,3 +271,84 @@ def test_unknown_exits_show_their_worst_case():
     assert s["unknown_cost_sol"] == round(1.0 + 0.7, 6)
     assert s["pnl_sol_if_unknown_lost"] == round(1.0 - 1.7, 6)
     assert score_wallet(trades)["unknown_cost_sol"] == ""                 # holdings unknown: can't tell
+
+
+def _live_setup(tmp_path, monkeypatch):
+    from collector import wallets, storage
+    monkeypatch.setattr(storage, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr(wallets, "DATA_DIR", tmp_path / "data")
+    storage.save_state("wallets", {"wallets": [{"address": "W1"}]})
+    storage.save_state("wallet_cursor", {"W1": "OLD"})
+    monkeypatch.setattr(wallets, "parse_swap", lambda tx, w: {"sig": tx["sig"], "ts": "2026-12-22T11:00:00+00:00",
+                                                              "wallet": w, "mint": "M", "side": "buy", "sol": 1.0,
+                                                              "tokens": 10.0, "price_sol": 0.1} if tx else None)
+    return wallets, storage
+
+
+def test_live_failed_transaction_is_retried_next_run_not_lost(tmp_path, monkeypatch):
+    # Nightly review 2026-12-23: since Dec 22 10:30 UTC most of 2TM8's new transactions failed to load (277 Helius errors
+    # in 90 runs, 14 swaps kept vs 208 on Dec 21), and the cursor moved past them, so those trades were lost for good.
+    from datetime import datetime, timezone
+    wallets, storage = _live_setup(tmp_path, monkeypatch)
+    now = datetime(2026, 12, 22, 11, 15, tzinfo=timezone.utc)
+
+    class FlakyHelius:
+        blocked = False
+        def __init__(self, sigs, down):
+            self.sigs, self.down = sigs, down
+        def call(self, method, params):
+            if method == "getSignaturesForAddress":
+                return [{"signature": s, "err": None} for s in self.sigs]
+            return None if params[0] in self.down else {"sig": params[0]}
+
+    got = []
+    monkeypatch.setattr(wallets, "write_rows", lambda path, rows: got.append(list(rows)))
+    s1 = wallets.run_wallets(FlakyHelius(["S2", "S1"], down={"S1"}), now)
+    assert [r["sig"] for r in got[-1]] == ["S2"] and s1["tx_failed"] == 1
+    assert storage.load_state("wallet_cursor", {}) == {"W1": "S2"}
+    s2 = wallets.run_wallets(FlakyHelius([], down=set()), now)            # no new signatures; S1 loads now
+    assert [r["sig"] for r in got[-1]] == ["S1"] and s2["recovered"] == 1 and s2["retry_waiting"] == 0
+    assert storage.load_state("wallet_retry", {}) == {}
+
+
+def test_live_failed_transaction_given_up_after_a_few_runs(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    wallets, storage = _live_setup(tmp_path, monkeypatch)
+    now = datetime(2026, 12, 22, 11, 15, tzinfo=timezone.utc)
+
+    class DownHelius:
+        blocked = False
+        def __init__(self, sigs):
+            self.sigs = sigs
+        def call(self, method, params):
+            if method == "getSignaturesForAddress":
+                return [{"signature": s, "err": None} for s in self.sigs]
+            return None
+
+    wallets.run_wallets(DownHelius(["S1"]), now)
+    for _ in range(wallets.RETRY_RUNS - 2):          # runs 2-3: still waiting; run 4 is the last try
+        s = wallets.run_wallets(DownHelius([]), now)
+        assert s["given_up"] == 0 and s["retry_waiting"] == 1
+    s = wallets.run_wallets(DownHelius([]), now)
+    assert s["given_up"] == 1 and s["retry_waiting"] == 0
+    assert storage.load_state("wallet_retry", {}) == {}
+
+
+def test_helius_records_what_kind_of_error(monkeypatch, tmp_path):
+    from collector import helius as hmod
+    monkeypatch.setattr(hmod, "credits_path", lambda: tmp_path / "credits.json")
+
+    class R:
+        status_code = 200
+        def json(self):
+            return {"jsonrpc": "2.0", "id": 1, "error": {"code": -32009, "message": "Slot 5 was skipped"}}
+
+    class S:
+        def post(self, *a, **k):
+            return R()
+
+    h = hmod.Helius("KEY", session=S())
+    h._last = 0
+    monkeypatch.setattr(hmod, "MIN_GAP", 0)
+    assert h.call("getTransaction", ["sig"]) is None
+    assert h.errors == 1 and h.error_kinds == {"getTransaction -32009: Slot 5 was skipped": 1}

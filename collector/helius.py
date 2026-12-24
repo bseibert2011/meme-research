@@ -48,6 +48,7 @@ class Helius:
         self._lock = threading.Lock()   # several seed workers share one pace and one credit count
         self.blocked = False
         self.errors = 0
+        self.error_kinds = {}          # "method code: message" -> count, so last_run.json says why (2026-12-23)
         self.month = _month()
         own = credits_path()
         self.others = sum(_read_used(f, self.month) for f in own.parent.glob("credits*.json") if f != own)
@@ -63,6 +64,7 @@ class Helius:
         if self.used >= CREDIT_LIMIT:
             self.blocked = True
             return None
+        why = "no answer"
         for attempt in range(tries):
             with self._lock:                       # book the next free slot, then wait for it outside the lock
                 slot = max(time.time(), self._last + MIN_GAP)
@@ -74,9 +76,12 @@ class Helius:
             try:
                 r = self.s.post(self.url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
                                 timeout=30)
-            except requests.RequestException:
+            except requests.RequestException as e:
+                why = type(e).__name__
                 time.sleep(2 * (attempt + 1))
                 continue
+            if r.status_code != 200:
+                why = f"HTTP {r.status_code}"
             if r.status_code == 429:
                 time.sleep(5 * (attempt + 1))
                 continue
@@ -86,14 +91,23 @@ class Helius:
             try:
                 j = r.json()
             except ValueError:
+                why = "not JSON"
                 continue
             if "error" in j:
                 # e.g. long-term storage misses; not worth retrying
-                self.errors += 1
+                self._error(method, j["error"])
                 return None
             return j.get("result")
-        self.errors += 1
+        self._error(method, {"code": why, "message": f"{tries} tries"})
         return None
+
+    def _error(self, method, err):
+        self.errors += 1
+        if isinstance(err, dict):
+            kind = f"{method} {err.get('code', '')}: {str(err.get('message', ''))[:80]}"
+        else:
+            kind = f"{method}: {str(err)[:80]}"
+        self.error_kinds[kind] = self.error_kinds.get(kind, 0) + 1
 
 
 def _pct(part, whole):

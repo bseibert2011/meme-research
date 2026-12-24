@@ -47,6 +47,12 @@ sellers in a day, and "pumps" of 10,000x to 6,700,000x. Their early buyers can o
 was ever found. A winner now needs $5,000+ liquidity, at least 1 seller per 10 buyers over 24 hours, and a run-up under
 1,000x (`collector/seed.py real_market`). In our own Dec 12-14 snapshots, 52 of 200 coins pass and 14 of those ran 3x.
 
+Failed transaction reads (2026-12-23, nightly review): the live tracker moves its cursor past every new signature, so
+a transaction Helius failed to return was lost for good. From Dec 22 10:30 UTC most of 2TM8's were (277 errors in 90
+runs; 14 swaps kept against 208 on Dec 21). A failed one is now tried again on the next runs (4 tries in all, then
+given up and counted), kept in `state/wallet_retry.json`. `state/last_run.json` shows `tx_failed`, `recovered`,
+`given_up`, `retry_waiting`, and `helius_error_kinds` says which call failed and Helius's reason.
+
 ## Schedule
 
 GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost
