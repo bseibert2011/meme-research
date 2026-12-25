@@ -1,27 +1,27 @@
 {
  "coins": {
-  "candidates": 161,
-  "ended": 7,
-  "new": 6,
-  "snapshots": 126,
-  "tracked": 119
+  "candidates": 131,
+  "ended": 18,
+  "new": 8,
+  "snapshots": 127,
+  "tracked": 109
  },
  "gecko_calls": 28,
  "gecko_errors": 0,
  "helius": true,
- "helius_credits_month": 323988,
+ "helius_credits_month": 324030,
  "helius_error_kinds": {
-  "getTransaction -32015: Transaction version (1) is not supported by the requesting client. Please try th": 2
+  "getTransaction -32015: Transaction version (1) is not supported by the requesting client. Please try th": 1
  },
- "helius_errors": 2,
- "ts": "2026-12-25T04:00:00+00:00",
+ "helius_errors": 1,
+ "ts": "2026-12-25T04:15:00+00:00",
  "wallets": {
   "given_up": 1,
   "maxed_out": 0,
   "recovered": 0,
-  "retry_waiting": 1,
+  "retry_waiting": 0,
   "skipped_for_time": 0,
-  "trades": 8,
+  "trades": 2,
   "tx_failed": 0,
   "wallets": 7
  }
