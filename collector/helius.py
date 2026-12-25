@@ -1,6 +1,7 @@
 """Helius RPC client with pacing and a monthly credit guard (free plan: 1M credits, 10 req/s)."""
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -12,6 +13,11 @@ from collector.storage import STATE_DIR
 
 CREDIT_LIMIT = 850_000      # stop before the 1M free allowance
 MIN_GAP = 0.13              # ~7.5 requests/second
+# Nightly review 2026-12-24: from Dec 22 most of 2TM8's transactions came back "Transaction version (1) is not
+# supported by the requesting client" (-32015). That answer never changes, so retrying with the same options can't
+# load them. getTransaction asks again once, with the version the error names.
+VERSION_ERROR = -32015
+_VERSION_RE = re.compile(r"Transaction version \((\d+)\)")
 CREDIT_COST = {"getProgramAccounts": 10, "getTokenAccountsByOwner": 10}  # counted high to be safe; the rest cost 1
 
 
@@ -94,6 +100,10 @@ class Helius:
                 why = "not JSON"
                 continue
             if "error" in j:
+                newer = _newer_version(method, params, j["error"])
+                if newer is not None:
+                    params = [params[0], {**params[1], "maxSupportedTransactionVersion": newer}] + list(params[2:])
+                    continue
                 # e.g. long-term storage misses; not worth retrying
                 self._error(method, j["error"])
                 return None
@@ -108,6 +118,18 @@ class Helius:
         else:
             kind = f"{method}: {str(err)[:80]}"
         self.error_kinds[kind] = self.error_kinds.get(kind, 0) + 1
+
+
+def _newer_version(method, params, err):
+    """The transaction version to ask for again, when getTransaction was refused only because the transaction is a
+    newer version than we said we read; else None."""
+    if method != "getTransaction" or not isinstance(err, dict) or err.get("code") != VERSION_ERROR:
+        return None
+    m = _VERSION_RE.search(str(err.get("message", "")))
+    if not m or len(params) < 2 or not isinstance(params[1], dict):
+        return None
+    v = int(m.group(1))
+    return v if v > int(params[1].get("maxSupportedTransactionVersion", 0) or 0) else None
 
 
 def _pct(part, whole):
