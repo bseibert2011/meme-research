@@ -3,6 +3,26 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-24 (Thu) — health (deep review was crypto-bot)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 100 `data:` commits in the
+last 24 h; largest gap 15.5 min (after 08:18 UTC). Helius: 324,030 of 850,000 credits this month (collect 65,780,
+seed 258,250; no seed run since Dec 19). GeckoTerminal: 0 errors. Tests: 52 passed (50 + 2 new).
+
+**Found and fixed: 2TM8's trades were still being lost, and last night's retries couldn't save them (c432978).**
+- The error reason logged since last night's fix names the cause: every Helius error in 24 h (396) was "Transaction
+  version (1) is not supported by the requesting client".
+- The collector asks for transactions up to version 0. That answer never changes, so each of 99 transactions was
+  tried 4 times (about 300 wasted credits) and then given up.
+- 2TM8 logged 205 swaps on Dec 21, 15 on Dec 22, 9 on Dec 23 and 4 on Dec 24. F3qp, BBzP and 2XFV came through.
+- Now, when Helius answers that a transaction is a newer version, the collector asks again once with that version.
+  Other errors are handled as before.
+- It takes effect when the collector next restarts (it does so itself). Tests added; one failed before the change.
+- Trades already lost (about 99 today, about 277 before) can't be recovered without a backfill run.
+- This session can't reach Helius, so tomorrow's `state/last_run.json` will show whether the errors stop.
+
+**NEEDS BRANDON.** Nothing new. The weekly wallet-search question of Dec 19 is still open.
+
 ## 2026-12-23 (Wed) — deep review: meme-research, the 7 wallets' first 4.5 days live
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal; GitHub's hourly restarter
