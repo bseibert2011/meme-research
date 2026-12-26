@@ -3,6 +3,19 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-25 (Fri) — health (deep review was options-bot)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 100 `data:` commits in the
+last 24 h; largest gap 15.4 min (after 05:33 UTC). Helius: 329,873 of 850,000 credits this month (collect 71,623,
+seed 258,250; no seed run since Dec 19). GeckoTerminal: 0 errors. 140 coins tracked. Tests: 52 passed.
+
+**Last night's fix works (c432978).** The newer-version transactions now load. Helius errors in the 108 runs of the
+last 26 h: 12, all in the 6 runs from 03:00 to 04:15 UTC on Dec 25, before the collector restarted with the fix. Since
+then: 0 errors, 0 failed, nothing waiting to retry. 2TM8's logged swaps: 9 on Dec 23, 4 on Dec 24, 67 on Dec 25. The
+trades lost before the fix (about 376) stay lost without a backfill run.
+
+**NEEDS BRANDON.** Nothing new. The weekly wallet-search question of Dec 19 is still open.
+
 ## 2026-12-24 (Thu) — health (deep review was crypto-bot)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 100 `data:` commits in the
