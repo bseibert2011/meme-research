@@ -13,6 +13,10 @@ MAX_BEST_SHARE = 0.7     # no more than 70% of profit from a single coin
 CLOSED_FRACTION = 0.9    # sold >= 90% of what was bought = round trip finished
 MAX_NEW_TX_PER_RUN = 100
 TX_OPTS = {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}
+# Dollar stablecoins (nightly review 2026-12-26): parking money in USDC and back is not a meme-coin trade; it used to
+# count as one that won or lost with SOL's price. The swaps are still logged; only the score leaves them out.
+STABLECOINS = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",      # USDC
+               "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzX6NwJCWy"}      # USDT
 
 
 def _t(ts):
@@ -46,6 +50,8 @@ def holdings(helius, wallet):
 def _positions(trades):
     pos = {}
     for tr in sorted(trades, key=lambda x: x["ts"]):
+        if tr["mint"] in STABLECOINS:
+            continue
         p = pos.setdefault(tr["mint"], {"spent": 0.0, "got": 0.0, "bought": 0.0, "sold": 0.0,
                                         "first_buy": None, "last_sell": None})
         if tr["side"] == "buy":

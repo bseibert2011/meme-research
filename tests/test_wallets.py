@@ -375,3 +375,17 @@ def test_sells_after_the_seen_tokens_are_gone_add_nothing():
     ]
     s = score_wallet(trades)
     assert s["closed"] == 1 and s["pnl_sol"] == -0.5
+
+
+def test_dollar_stablecoins_are_not_scored_as_trades():
+    # Nightly review 2026-12-23/26: 2TM8 parks money in USDC (29 SOL<->USDC swaps in 4.5 days). A trip to dollars and
+    # back is not a meme-coin trade, but it counted as one that won or lost with SOL's price.
+    usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    trades = [
+        t(usdc, "buy", 10.0, 1000, "2026-12-01T00:00:00+00:00"),
+        t(usdc, "sell", 12.0, 1000, "2026-12-02T00:00:00+00:00"),
+        t("A", "buy", 1.0, 100, "2026-12-01T00:00:00+00:00"),
+        t("A", "sell", 0.5, 100, "2026-12-01T01:00:00+00:00"),
+    ]
+    s = score_wallet(trades)
+    assert s["closed"] == 1 and s["pnl_sol"] == -0.5 and s["coins_traded"] == 1
