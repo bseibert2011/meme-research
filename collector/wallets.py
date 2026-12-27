@@ -52,9 +52,16 @@ def _positions(trades):
             p["spent"] += tr["sol"]
             p["bought"] += tr["tokens"]
             p["first_buy"] = p["first_buy"] or tr["ts"]
-        elif p["bought"] > 0:          # ignore sells of coins bought before our window
-            p["got"] += tr["sol"]
-            p["sold"] += tr["tokens"]
+        elif p["bought"] > p["sold"]:  # ignore sells of coins bought before our window
+            # Only the tokens we saw bought count (nightly review 2026-12-26): a wallet that sells more than we saw
+            # it buy (other buys in unread or lost transactions, or tokens moved in) used to have all the proceeds
+            # counted against only the buys we saw. 2TM8's live FeR8 trip read +8.5 SOL; on the seen tokens it
+            # lost 0.4.
+            if tr["tokens"] <= 0:
+                continue
+            part = min(1.0, (p["bought"] - p["sold"]) / tr["tokens"])
+            p["got"] += tr["sol"] * part
+            p["sold"] += tr["tokens"] * part
             p["last_sell"] = tr["ts"]
     return pos
 

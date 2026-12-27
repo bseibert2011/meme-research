@@ -53,6 +53,12 @@ runs; 14 swaps kept against 208 on Dec 21). A failed one is now tried again on t
 given up and counted), kept in `state/wallet_retry.json`. `state/last_run.json` shows `tx_failed`, `recovered`,
 `given_up`, `retry_waiting`, and `helius_error_kinds` says which call failed and Helius's reason.
 
+Sells of tokens we never saw bought (2026-12-26, nightly review): a sale used to count in full even when the wallet
+sold more of a coin than we saw it buy (it bought some with USDC, which isn't read as a buy, or in a lost or unread
+transaction, or had tokens moved in). 2TM8's live FeR8 trip read +8.5 SOL; on the tokens we saw it buy, it sold at a
+lower price and lost 0.4. Now only the part of a sale that matches tokens we saw bought counts, at the sale's price.
+The seed score uses the same code, so seed results from before this date can overstate wallets that buy with USDC.
+
 ## Schedule
 
 GitHub's 15-minute schedule fired only every 65-80 minutes, so since 2026-12-13 one collect run stays up for almost

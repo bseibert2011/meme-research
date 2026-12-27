@@ -352,3 +352,26 @@ def test_helius_records_what_kind_of_error(monkeypatch, tmp_path):
     monkeypatch.setattr(hmod, "MIN_GAP", 0)
     assert h.call("getTransaction", ["sig"]) is None
     assert h.errors == 1 and h.error_kinds == {"getTransaction -32009: Slot 5 was skipped": 1}
+
+
+def test_sell_of_tokens_we_never_saw_bought_counts_only_the_seen_part():
+    # Nightly review 2026-12-26: 2TM8 live bought 71,950 FeR8 for 30.35 SOL, then sold 93,410 (more than it bought:
+    # the other buys were in transactions we lost) for 38.86 SOL. The full 38.86 counted, a "+8.5 SOL win" sold at a
+    # lower price than it paid. Only the proceeds of the tokens we saw bought may count.
+    trades = [
+        t("A", "buy", 1.0, 100, "2026-12-01T00:00:00+00:00"),     # seen: 100 tokens for 1 SOL
+        t("A", "sell", 4.0, 400, "2026-12-01T01:00:00+00:00"),    # sells 400 at the same price (300 bought unseen)
+    ]
+    s = score_wallet(trades)
+    assert s["closed"] == 1
+    assert s["pnl_sol"] == 0.0 and s["wins"] == 0
+
+
+def test_sells_after_the_seen_tokens_are_gone_add_nothing():
+    trades = [
+        t("A", "buy", 1.0, 100, "2026-12-01T00:00:00+00:00"),
+        t("A", "sell", 0.5, 100, "2026-12-01T01:00:00+00:00"),    # -0.5 on the seen tokens
+        t("A", "sell", 9.0, 100, "2026-12-01T02:00:00+00:00"),    # tokens from an unseen buy or a transfer in
+    ]
+    s = score_wallet(trades)
+    assert s["closed"] == 1 and s["pnl_sol"] == -0.5
