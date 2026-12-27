@@ -3,6 +3,56 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-26 (Sat) — deep review: meme-research, the 7 wallets' first week live
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 101 `data:` commits in the
+last 24 h; largest gap 15.4 min (after 09:48 UTC). Helius: 335,342 of 850,000 credits this month (collect 77,092,
+seed 258,250; no seed run since Dec 19). In the 101 runs: 0 Helius errors, 0 GeckoTerminal errors, 0 failed or
+given-up transactions, 0 runs that hit the 100-transaction limit. 138 coins tracked. Tests: 55 passed (52 + 3 new).
+
+**Found and fixed: a sale counted in full even when the wallet sold more than we saw it buy (d54c315).**
+- 2TM8 bought 71,950 of one coin (FeR8) for 30.35 SOL in the trades we logged, then sold 93,410 for 38.86 SOL. All
+  38.86 counted, a "+8.5 SOL win". On the tokens we saw it buy, it sold lower than it paid: -0.4 SOL.
+- The extra tokens came from buys we don't see: 2TM8 buys with USDC (not read as a buy), and about 376 of its
+  transactions were lost on Dec 22-25 before the Dec 24 fix.
+- Now only the part of a sale that matches tokens we saw bought counts, at the sale's price.
+- This matters for the seed too: it uses the same score, over 8 sampled stretches of the month, so a wallet buying
+  with USDC or in an unread stretch could look better than it is. The Dec 19 picks were scored the old way (2TM8 then:
+  +16.3 SOL).
+- Two tests added; both failed before the change.
+
+**Also fixed: USDC and USDT swaps are no longer scored as trades (19b7e81)**, as the Dec 23 review suggested before the
+next seed run. They are still logged, and the bot checks are unchanged. Test added; it failed before the change.
+
+**The 7 wallets live, Dec 19 16:25 to Dec 27 04:19 UTC (1,987 swaps, 2,024 with dollar swaps), with tonight's
+fixes.** Open coins are valued at our last snapshot price (SOL about $60.5, from 486 trades matched to snapshots) or
+at 0 if we don't track them.
+- 2TM8: 41 round trips, 22 wins, **+3.86 SOL (it read +13.57 before the fix)**. Open: 3.4 SOL of JUP (not a meme
+  coin, valued at 0 here, probably worth about what it cost) and 0.49 SOL in AxB3, now worth 0.15. Its record has a
+  gap from Dec 22-25.
+- F3qp: 160 round trips, 74 wins, +1.06 SOL, nothing open.
+- 2XFV: 103 round trips, 49 wins, -0.20 SOL. No trades Dec 21-23 or Dec 26.
+- BBzP: 8 round trips, 2 wins, -1.17 SOL; 2 open (0.28 in, worth 0.04).
+- 9aMR: 1 coin, 2.53 SOL in, worth 0.97.
+- Aowq: 6 round trips, 1 win, -6.68 SOL.
+- BfHX: no trades at all in 7.5 days.
+- All 7 together: about -5 SOL even if JUP is worth its cost. Only 2TM8 clearly made money, and much less than it seemed.
+
+**Recurring wallet search: my recommendation is still no.** The week Brandon asked us to watch is up. The seed's
+picks didn't hold up live, and its score had two blind spots fixed tonight. One more one-time run with the fixed
+score would show whether the picks change. It costs nothing extra: this repository is public, so its runs are free,
+and a run takes about 45-125k of the free plan's credits (335k of 850k used this month).
+
+QUESTION FOR LEAD: Should one more one-time wallet search (the "seed-wallets" run, started by hand) be run with
+tonight's fixed score, with no weekly schedule until its picks prove themselves live?
+CONTEXT: In the first week live, the 7 wallets kept on Dec 19 lost about 5 SOL together. Only 2TM8 made money (+3.9
+SOL in finished trades), 1 never traded and 2 lost over 1.5 SOL each. Tonight's fixes stop the score from counting
+sales of tokens we never saw bought and from scoring USDC swaps. The run costs no money (public repository, free
+Helius plan). The nightly reviewer won't start it without your written approval.
+
+**NEEDS BRANDON.** Nothing tonight. The Dec 19 wallet-search question is now with the lead (above), since it adds no
+expense.
+
 ## 2026-12-25 (Fri) — health (deep review was options-bot)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 100 `data:` commits in the
