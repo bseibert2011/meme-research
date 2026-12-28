@@ -3,6 +3,26 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-27 (Sun) — health (deep review was crypto-bot)
+
+**Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal; 2 tests runs succeeded).
+100 `data:` commits in the last 24 h; largest gap 18.9 min (after 04:34 UTC). Helius: 340,686 of 850,000 credits this
+month (collect 82,436, seed 258,250; no seed run since Dec 19). In the 100 runs: 0 Helius errors, 4 GeckoTerminal
+errors, 0 failed or given-up transactions, 0 runs that hit the 100-transaction limit, nothing waiting for a retry. 115
+coins tracked. Tests: 55 passed.
+
+**The 7 wallets went quiet; the collector is fine.** Swaps logged per UTC day: Dec 24 491, Dec 25 700, Dec 26 13,
+Dec 27 21. The two busiest stopped on Dec 25: F3qp (300+ a day) last traded 23:46 UTC, 2XFV (212 on Dec 25) at 19:12.
+This is the wallets, not the collector. F3qp's position marker in `state/wallet_cursor.json` didn't move from Dec 25
+23:33 to Dec 28 00:18 UTC, so Helius reported no new transactions of any kind for 48 hours, with 0 errors. 2XFV's
+hasn't moved since Dec 25 20:04. 2TM8 and Aowq still trade (14 and 5 swaps since Dec 26). It is one more reason
+not to judge the Dec 19 picks on this week alone.
+
+**QUESTION FOR LEAD.** Still pending from last night (one more one-time seed run with the fixed score); no answer
+recorded yet, so no run was started.
+
+**NEEDS BRANDON.** Nothing tonight.
+
 ## 2026-12-26 (Sat) — deep review: meme-research, the 7 wallets' first week live
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal). 101 `data:` commits in the
