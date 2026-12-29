@@ -1,25 +1,25 @@
 {
  "coins": {
-  "candidates": 151,
-  "ended": 12,
-  "new": 11,
-  "snapshots": 134,
-  "tracked": 122
+  "candidates": 198,
+  "ended": 9,
+  "new": 7,
+  "snapshots": 129,
+  "tracked": 120
  },
  "gecko_calls": 27,
  "gecko_errors": 0,
  "helius": true,
- "helius_credits_month": 347860,
+ "helius_credits_month": 347897,
  "helius_error_kinds": {},
  "helius_errors": 0,
- "ts": "2026-12-29T15:45:00+00:00",
+ "ts": "2026-12-29T15:49:00+00:00",
  "wallets": {
   "given_up": 0,
   "maxed_out": 0,
   "recovered": 0,
   "retry_waiting": 0,
   "skipped_for_time": 0,
-  "trades": 8,
+  "trades": 2,
   "tx_failed": 0,
   "wallets": 7
  }
