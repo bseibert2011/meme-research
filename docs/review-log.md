@@ -19,7 +19,7 @@ Only 50 `data:` commits in the last 26 h instead of about 100.
   hourly restarter fired at 17:40 (it was due at 13:07).
 - Checked here: `bash -e -c 'git pull || { git rebase --abort 2>/dev/null; echo reached; }'` in a fresh repo exits 128
   without printing "reached".
-- It is the only failed collect run in the last 100. A real merge conflict (a rebase in progress) still recovers.
+- It is the only failed collect run GitHub lists for this workflow. A real merge conflict (a rebase in progress) still recovers.
 - The fix is two words (`|| true` after `git rebase --abort`), plus, if wanted, a final step with `if: always()` that
   starts the next run. It is a workflow change, so I didn't make it (question below).
 
