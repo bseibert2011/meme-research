@@ -3,6 +3,34 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-28 (Mon) — health (deep review was crypto-bot)
+
+**Health.** Helius: 345,104 of 850,000 credits this month (collect 86,854, seed 258,250; no seed run since Dec 19).
+Last pass (04:15 UTC): 0 Helius errors, 0 GeckoTerminal errors, 0 failed or given-up transactions, nothing waiting
+for a retry, 127 coins tracked. Tests: 55 passed. The lead answered last night's seed-run question (Dec 28,
+20261228T125705Z-788fca37, "hold_cost": no paid search, existing records only), so none was started.
+
+**Found: a 4 h 56 min gap in collection (12:49 to 17:45 UTC), from a bug in the collect workflow's retry line.**
+Only 50 `data:` commits in the last 26 h instead of about 100.
+- The run started 12:18 UTC failed at 13:02: GitHub's runner couldn't reach github.com for 135 s, so `git pull`
+  failed. The fallback `git pull ... || { git rebase --abort; git reset --hard origin/main; }` then ran
+  `git rebase --abort` with no rebase in progress, which exits with code 128. The step runs with `bash -e`, so that
+  ended the whole job. It never reached its last line, which starts the next run, so nothing collected until GitHub's
+  hourly restarter fired at 17:40 (it was due at 13:07).
+- Checked here: `bash -e -c 'git pull || { git rebase --abort 2>/dev/null; echo reached; }'` in a fresh repo exits 128
+  without printing "reached".
+- It is the only failed collect run in the last 100. A real merge conflict (a rebase in progress) still recovers.
+- The fix is two words (`|| true` after `git rebase --abort`), plus, if wanted, a final step with `if: always()` that
+  starts the next run. It is a workflow change, so I didn't make it (question below).
+
+QUESTION FOR LEAD: May I fix one line in meme-research's collect workflow so a brief network failure no longer stops
+data collection for hours (add "|| true" after "git rebase --abort", and start the next run even if this one fails)?
+CONTEXT: On Dec 28 GitHub's runner lost its connection for about 2 minutes; the retry line itself then failed and
+ended the job, and collection stopped for 4 h 56 min (12:49-17:45 UTC) until GitHub's hourly restarter ran. No cost:
+the repository is public, so Actions minutes are free, and the schedule and Helius use stay the same.
+
+**NEEDS BRANDON.** Nothing tonight.
+
 ## 2026-12-27 (Sun) — health (deep review was crypto-bot)
 
 **Health.** No failed runs in 24 h (collect runs "cancelled" at the hand-over, as normal; 2 tests runs succeeded).
