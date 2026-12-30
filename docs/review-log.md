@@ -3,6 +3,27 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-29 (Tue) — health (deep review was options-bot)
+
+**Health.** No failed runs in 24 h (4 collect runs succeeded, 3 "cancelled" at the 5.5-hour hand-over as normal,
+1 running). 101 `data:` commits in the last 24 h; largest gap 15.4 min (after 22:03 UTC). Helius: 350,780 of 850,000
+credits this month (collect 92,530, seed 258,250; no seed run since Dec 19). Last pass (04:15 UTC): 0 Helius errors,
+0 GeckoTerminal errors, 0 failed or given-up transactions, nothing waiting for a retry, 125 coins tracked, 7 wallets.
+Tests: 55 passed.
+
+**Still open from last night: the collect workflow's retry line can stop collection for hours.** Line 39 of
+`.github/workflows/collect.yml` is unchanged: `git rebase --abort` with no rebase in progress exits 128 under
+`bash -e` and ends the job before it starts the next run (Dec 28: 4 h 56 min gap). No repeat in the last 24 h. The
+old question channel is retired, so it is handed over as a release item.
+
+**FOR RELEASE:** In meme-research's `.github/workflows/collect.yml` line 39, add `|| true` after `git rebase --abort
+2>/dev/null` (and, if wanted, start the next run from a final step with `if: always()`). That way a brief network
+failure can't end the job before it starts the next run. Evidence: run of Dec 28 12:18 UTC failed at 13:02 on a
+135-second network loss, and nothing collected until 17:45 UTC. No cost: the repo is public and the schedule and
+Helius use stay the same.
+
+**NEEDS BRANDON.** Nothing tonight.
+
 ## 2026-12-28 (Mon) — health (deep review was crypto-bot)
 
 **Health.** Helius: 345,104 of 850,000 credits this month (collect 86,854, seed 258,250; no seed run since Dec 19).
