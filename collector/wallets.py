@@ -111,6 +111,9 @@ def score_wallet(trades, held=None, price_sol=None):
         "held_bags": held_n,                    # bought, never sold, still held: counted at today's value
         "held_value_sol": round(held_value, 6),
         "unknown_exits": unknown_n if held is not None else "",
+        # Holdings read failed (nightly review 2026-12-30): every coin bought and not sold is out of the score, which is
+        # the held-to-zero blind spot of Dec 13. qualifies() refuses such a wallet; one with nothing unsold is fine.
+        "unread_unsold": unknown_n if held is None else 0,
         # Worst case for the coins we can't see the end of (nightly review 2026-12-19): what they cost, and the
         # result if every one was lost. A coin dumped or burned in an unread stretch is a loss the score can't see.
         "unknown_cost_sol": round(unknown_cost, 6) if held is not None else "",
@@ -206,7 +209,7 @@ def behavior(trades, windows=None, est_swaps_per_day=None):
 
 def qualifies(s):
     return (s["closed"] >= MIN_CLOSED and s["win_rate"] >= MIN_WIN_RATE and s.get("days", MIN_DAYS) >= MIN_DAYS
-            and s["pnl_sol"] > 0 and s["best_share"] <= MAX_BEST_SHARE)
+            and s["pnl_sol"] > 0 and s["best_share"] <= MAX_BEST_SHARE and not s.get("unread_unsold", 0))
 
 
 def fetch_swaps(helius, wallet, sigs, failed=None):

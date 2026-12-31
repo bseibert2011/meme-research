@@ -389,3 +389,22 @@ def test_dollar_stablecoins_are_not_scored_as_trades():
     ]
     s = score_wallet(trades)
     assert s["closed"] == 1 and s["pnl_sol"] == -0.5 and s["coins_traded"] == 1
+
+
+def test_a_wallet_whose_holdings_could_not_be_read_does_not_qualify_on_its_sold_winners_alone():
+    """Nightly review 2026-12-30: when the holdings read fails (Helius error), held is None and every coin bought and
+    never sold (usually a rug held to zero) drops out of the score: the Dec 13 blind spot comes back. The desk's example
+    (9 winners sold, 11 held to zero) then scored 100% and qualified. It must not qualify on an unread holdings list."""
+    from collector.wallets import score_wallet, qualifies
+    trades = []
+    for i in range(20):
+        trades.append(t(f"C{i}", "buy", 1.0, 1000, _ts(i * 100000)))
+        if i < 9:
+            trades.append(t(f"C{i}", "sell", 1.5, 1000, _ts(i * 100000 + 3600)))
+    s = score_wallet(trades)                                               # holdings read failed
+    assert s["unread_unsold"] == 11
+    assert not qualifies(s)
+    sold_only = [x for x in trades if x["mint"] in {f"C{i}" for i in range(9)}]
+    ok = score_wallet(sold_only)                                           # nothing unsold: no holdings read needed
+    assert ok["unread_unsold"] == 0 and qualifies(ok)
+    assert score_wallet(trades, {f"C{i}": 1000.0 for i in range(9, 20)}, {})["unread_unsold"] == 0
