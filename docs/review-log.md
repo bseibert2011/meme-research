@@ -3,6 +3,44 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-30 (Wed) — deep review: meme-research
+
+**Health.** Collect runs, last 24 h: 2 succeeded, 2 "cancelled" at the 5.5-hour hand-over as normal, 2 running or
+waiting, 1 failed: the run started 08:18 UTC lost its GitHub runner ("the hosted runner lost communication with the
+server", GitHub's side, not our workflow line). 89 `data:` commits in 24 h; **largest gap 2 h 47 min (11:33 to 14:20
+UTC)**: the dead run was only marked failed at 12:21, and GitHub's hourly restarter didn't start the next run until
+14:16 (due 12:07 or 13:07). All other gaps were 15-16 min. Helius: 355,594 of 850,000 credits this month (collect
+97,344, seed 258,250; no seed run since Dec 19). Last pass (04:15 UTC): 0 Helius errors, 0 GeckoTerminal errors, 0
+failed or given-up transactions, nothing waiting for a retry, 127 coins tracked, 7 wallets. Tests: 56 passed (55 + 1
+new).
+
+**Data quality: clean.** All 1,807 snapshot files, 21,094 coins since Dec 7. 0 duplicate snapshots (same coin, same
+run), 0 duplicate wallet trades (3,089 swaps). Every discovered coin is either still tracked or has an "ended" row.
+20,785 ended "dead" (median 1.5 h after discovery) and 220 at 48 h. The "dead" calls are real: in 99.7% the coin was
+snapshotted in the run that ended it, with last-hour volume under $100 (median $0); the 31 exceptions are the Dec 17
+outage fixed that day. 38 coins came back after ending and were tracked again (fine). Runs per day: 100-101, except
+Dec 28 (81, the workflow-line gap) and Dec 30 (89, today's runner loss).
+
+**Found and fixed: a failed holdings read brings back the held-to-zero blind spot (8d18490).** When Helius fails the
+holdings call in the seed, `held` is None and every coin bought and never sold (usually a rug held to zero) drops out
+of the score. The Dec 13 example (9 winners sold, 11 rugs held) then scores 100% and qualifies. Now the score shows
+`unread_unsold`, and `qualifies()` refuses a wallet with any. It hasn't happened yet (0 of 120 and 0 of 57 wallets read
+in depth in the Dec 19 and Dec 15 seeds), so no past pick changes. Test added; it failed before the change.
+
+**The 7 live wallets, Dec 19 16:25 to Dec 31 04:19 UTC (11.5 days, today's code, finished coins only):** -10.2 SOL
+together, against +36.2 SOL for the same 7 in the Dec 19 seed. 2TM8 +0.82 (seed +16.3), F3qp +1.43 (+9.5), 2XFV
++0.06 (+1.8), BfHX no trades at all (+4.1), Aowq -8.54 (+3.1), BBzP -1.17 (+0.7), 9aMR -2.80 (+0.6). Win rates
+0-49% live against 47-63% in the seed. Last week's -5 SOL has doubled. The picks still don't hold up live, so my
+recommendation against a recurring wallet search stands. No seed run was started.
+
+**FOR RELEASE:** Still open from Dec 28: `.github/workflows/collect.yml` line 39, `|| true` after
+`git rebase --abort 2>/dev/null`. Optional in the same change: a last step with `if: always()` that starts the next run,
+so a run that dies early (today's lost runner, Dec 28's network blip) is followed at once instead of up to 2-5 hours
+later. Evidence: gaps of 4 h 56 min (Dec 28) and 2 h 47 min (Dec 30). No cost: public repo, same schedule and Helius use.
+Note: a lost runner can't run any step, so only the hourly restarter catches that case.
+
+**NEEDS BRANDON.** Nothing tonight.
+
 ## 2026-12-29 (Tue) — health (deep review was options-bot)
 
 **Health.** No failed runs in 24 h (4 collect runs succeeded, 3 "cancelled" at the 5.5-hour hand-over as normal,
