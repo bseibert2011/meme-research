@@ -44,7 +44,7 @@
  "3YzPBWSn5ZWdu5k8qnpBxAdEDTruNZSYoZLt2qhvqcUM": {
   "first_price": 1.568736920082665e-05,
   "first_seen": "2027-01-01T22:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "4QWtLbEyB8Kz6jZePLSsNaQJXQwMGJhxK297wWGN3W3a",
   "source": "trend5m"
  },
@@ -58,7 +58,7 @@
  "3tXGLSEpfNJtGpZFNJd8XCNSc4WN5sfH31ndhkftv1sm": {
   "first_price": 2.4251472865997564e-05,
   "first_seen": "2027-01-01T21:34:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "9iihhrTNWT553g91s5WmQwHxCuPoHVj9hfXLScVwpump",
   "source": "new"
  },
@@ -104,10 +104,17 @@
   "mint": "HeaK3KbasZyJhfhzgwd2CRJxyj4SsizfX7QoN5CRQdvf",
   "source": "trend1h"
  },
+ "4tkTrWtYpSBPfAujjCqbgNtwdmRSKv1pjajeCyW6XzEk": {
+  "first_price": 6.824819192693942e-05,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "2qghfKxtKYPZrsvibw1r8Z9kX3h3rnLw4spEBCjuTX6m",
+  "source": "trend5m"
+ },
  "4zodvCeRj5oC7YWb2k3UNmKL8jNF8QSGD45AezHdpibv": {
   "first_price": 3.2395699189516794e-05,
   "first_seen": "2027-01-01T18:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "79MsHsCNNT5KqGHBg8xxeDGZCnqs8EUeT9bvAbjWpump",
   "source": "trend5m"
  },
@@ -121,7 +128,7 @@
  "5KDVnpgwWm3u6jZHBkCY4YkDy3pdEiGYmtr6i3ihgF3g": {
   "first_price": 0.36288497596182073,
   "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "PmDva5uVyBHWyuLX6rro1yCJaa3wwo7cTkH2yTNpump",
   "source": "new"
  },
@@ -135,7 +142,7 @@
  "5RGCN2dpET52WWxzUZkvyyVZkiWBrSvi4SLZ6QnmCLEh": {
   "first_price": 6.711165790510221e-05,
   "first_seen": "2027-01-01T22:15:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "4wfexAkw6UiDMDh5Lt7t66SxAbbJ4bkhfYieUxTJP1UP",
   "source": "trend5m"
  },
@@ -188,13 +195,6 @@
   "mint": "CZZhV2uVnMpXrL3dDEq8p9RJL26N1bZCL7U337pZwKoX",
   "source": "trend5m"
  },
- "5t8SbFDEkhR6VW8WwTUtUBv99KQuZWsnz1HWEamDCzJP": {
-  "first_price": 5.545925662041848e-05,
-  "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 1,
-  "mint": "7pp14bCpzR6hsx544DWo2wuVhXi66a6iomPqnhr5cBDZ",
-  "source": "trend5m"
- },
  "62rU73xaJFW62UjXVZWdUqHr8AYKjuUEuqM7jxmLEaF1": {
   "first_price": 3.7981576889358537e-05,
   "first_seen": "2027-01-01T02:15:00+00:00",
@@ -226,7 +226,7 @@
  "71YyjHTtQwJvRSPLc4dLsEhgzoe8LCi6BdereYC1vGfv": {
   "first_price": 6.436016559709487e-05,
   "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "DdKBXUZj8Bta4grbwVMP7fFm97Hev5SQtszAJmamioCQ",
   "source": "trend5m"
  },
@@ -243,6 +243,13 @@
   "low_runs": 0,
   "mint": "EHUK2zbKeDSX3L5nJdHrRUx6Lm6Ruf2kH2mmd1azCMQe",
   "source": "trend1h"
+ },
+ "7w3GBspkdJKzsVMqCio22n4hMpxyAiSCPg8XxAUqnk4C": {
+  "first_price": 6.3331337431727e-05,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "7wUNvyJAVpFbPC8r25fqLAn6EeUKDfK65sFJ5qyQyGok",
+  "source": "new"
  },
  "83mivWPgs98NWNC6oE8Aopp6S7xzu5v3NvnUnpVCd3Uf": {
   "first_price": 1.7894567803196423e-05,
@@ -349,6 +356,13 @@
   "mint": "Dyh9LVDTHzvV5WLTNNGvrVQSZLZAkrCU3JPXXKpjwqKY",
   "source": "trend5m"
  },
+ "ABgYAM3Dtm8Vr269ZiYNactcRZFrSXbuMZ5LyN6d7omv": {
+  "first_price": 0.028673810678434473,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "2c8NWgUifsCJWMcnWD6K8CQUW8vbgq6RHfaXk97amoon",
+  "source": "new"
+ },
  "AYcyNmpjAjxwnkdfvBnhVYea1AyPCnjUgs3UeMNEvLbR": {
   "first_price": 7.484368509393715e-05,
   "first_seen": "2026-12-31T00:30:00+00:00",
@@ -359,7 +373,7 @@
  "AgXQNNEiWET2T7iU3QN5qJNKY4oRGSG9ZCXyi4oF9F64": {
   "first_price": 4.7093063164836186e-05,
   "first_seen": "2027-01-01T22:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "8tHKqTzuzQk1XsxLhsrUZCmoMfph2n4a1iqHbTzvF1pS",
   "source": "trend5m"
  },
@@ -461,13 +475,6 @@
   "mint": "62y6VCJw9tX6FdafbgfTpoiMLQeohRZjvKknRXu7GV9C",
   "source": "trend5m"
  },
- "CdSww1qNmM4SXVYcQAk6qDNZ4R8uPXjSLKwWsQesbwgR": {
-  "first_price": 4.679370860765972e-05,
-  "first_seen": "2027-01-01T22:15:00+00:00",
-  "low_runs": 1,
-  "mint": "5bsmCVK4GuwdYZHgMfqXqUvHqQcKjmKCQBncG2wuY74t",
-  "source": "trend5m"
- },
  "D2NAWFuLdsSd3zFG6qVGmpL3goPt6rJD9YLKve1eVLVa": {
   "first_price": 1.2581094302347513e-05,
   "first_seen": "2027-01-01T08:45:00+00:00",
@@ -478,7 +485,7 @@
  "DAJEQjiuCaGoHRo2XFxef2B25yY6DLDy7jgaWZFYs6xr": {
   "first_price": 0.3539696830959889,
   "first_seen": "2027-01-01T22:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "PmDva5uVyBHWyuLX6rro1yCJaa3wwo7cTkH2yTNpump",
   "source": "new"
  },
@@ -492,7 +499,7 @@
  "DWqTKn4saE8yf5NvzyAVry2PyLN3y2YUVPYdvW3Ju994": {
   "first_price": 0.35665099490583685,
   "first_seen": "2027-01-01T22:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "PmDva5uVyBHWyuLX6rro1yCJaa3wwo7cTkH2yTNpump",
   "source": "new"
  },
@@ -508,6 +515,13 @@
   "first_seen": "2027-01-01T23:30:00+00:00",
   "low_runs": 0,
   "mint": "8jyvZ9NDqXZnU5bQxL5VjjYrbUK5KcciR1styzmvb1Yk",
+  "source": "trend5m"
+ },
+ "EBkGGeeEU5ASdWyV4kdpD7DM7Bt44KfhvMS25vRbAn2C": {
+  "first_price": 0.250691562801673,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "6YLA3uytnvVCrPv47jntj4i1ekRe8z9pisBeJYwQkG9Y",
   "source": "trend5m"
  },
  "EYKsrsLUYrBAXgDUooxSjvvCy1t1aM24Wa3cicQ5KVe": {
@@ -548,7 +562,7 @@
  "F4qFksXrcZ1EMyeHjsSNX89HFmW3uz1vciK7MF8iPkXw": {
   "first_price": 8.84691897785621e-05,
   "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "6v1L5DzmSW3ZudQtbfQhdCrDzXjJ9HSHvUPrTtewnMBr",
   "source": "trend5m"
  },
@@ -562,7 +576,7 @@
  "F9uJbTbeAWoYQgtbiZQDSp14v1bNYFe5yaVcBRvAanCU": {
   "first_price": 1.3084061795107192e-05,
   "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "BsgDrgQRyi5pa2FBBrk8cCW345oDAfnWssmcNyNHDvyQ",
   "source": "new"
  },
@@ -585,13 +599,6 @@
   "first_seen": "2027-01-01T21:30:00+00:00",
   "low_runs": 0,
   "mint": "9A8T2uJEXhr66gLrXo8sjsWiguMEEUhw1eRAnbF9x22w",
-  "source": "trend5m"
- },
- "FfZzB5D1Y4Xa95mcKvTcDHBGVwDAtxNzMS2qsFhxttaW": {
-  "first_price": 1.0121794760595207e-05,
-  "first_seen": "2027-01-01T22:15:00+00:00",
-  "low_runs": 1,
-  "mint": "648MK4KZEE4C4iXMRbh7mqdBB3gv5RemFteHMXxTA387",
   "source": "trend5m"
  },
  "FoeZK656gRy5RoAkoLKpks11TudGWdbNeW3voB1Gqh4X": {
@@ -636,11 +643,25 @@
   "mint": "6W9VjW84VfS9zmBNwvUUdi27gp4FgbeN9uUBRYJUpump",
   "source": "new"
  },
+ "GQKA7kgyAFttWuoLfK9tqCAzqdQKGWt1UGdSwRTEreTc": {
+  "first_price": 4.5326502295479325e-05,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "uoGmpEGmFyZHB28MmSRnEbtnr2peM45fV9UCmwhpump",
+  "source": "trend5m"
+ },
  "GRjdviCKqkTYVv4hwzwpWTZopv5buwdvtGjNWTBV5aLv": {
   "first_price": 0.00014974127229223021,
   "first_seen": "2027-01-01T23:15:00+00:00",
   "low_runs": 0,
   "mint": "EuQZPPtT52pJmUcFavyLVwFsZFJK9oy7fHNqbQj7pump",
+  "source": "new"
+ },
+ "GcquJVTAJs5B4xMRfb1TELhcs6etMpwKYbiRXLdnFo3R": {
+  "first_price": 0.354365969368817,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "23Wg3d5EPozKFbswKe14sDNLAxRJsxNkABT485rDpump",
   "source": "new"
  },
  "GoSHJTbd2qV1Fx7HGEF4Hq7FGuYVEkg5dNH1rP2iyVeb": {
@@ -709,7 +730,7 @@
  "HJMKDqZTohNLUfNRNWaNv6ZgQLTvcf8RT167rKaiAif1": {
   "first_price": 0.00011152347766387278,
   "first_seen": "2027-01-01T22:45:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "5xUeYHRHgi2p4wFxDakmzAwYpEfDUBwVw2A3AZuSRbpZ",
   "source": "trend5m"
  },
@@ -737,7 +758,7 @@
  "HTPpNiG2RUtspXR78Mbu6AWdZgjjSJTZ3mvo8JWgLt3G": {
   "first_price": 8.662240880370217e-06,
   "first_seen": "2027-01-01T19:15:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "8b1C8jKRpDzWZpLKD1SDbDWTbznygzj3ZXssGaJqpump",
   "source": "new"
  },
@@ -747,13 +768,6 @@
   "low_runs": 0,
   "mint": "7MdSrk5qEBmfLwnbxypMJWc93aYirPhQXXnQvc2dpump",
   "source": "new"
- },
- "HYhUcVz2gHH5nidJtH3wZaT2DyqL1w2ZAtyvnZrgMQZV": {
-  "first_price": 6.517752609963948e-05,
-  "first_seen": "2027-01-01T22:15:00+00:00",
-  "low_runs": 1,
-  "mint": "3PC1hqJJzkd3FNRbPjkaJQnxFHF6T2ibUyGX5R6fpump",
-  "source": "trend5m"
  },
  "HZWJ2ZLbCjP5oSdokbuD6BARXFN9YShBSnb9qrBFk3bg": {
   "first_price": 0.0002051823270150399,
@@ -767,6 +781,13 @@
   "first_seen": "2027-01-01T05:45:00+00:00",
   "low_runs": 0,
   "mint": "25m2xVUtaSWE7ACNrgKSRigkL61mbXwCFn7M5o3qpump",
+  "source": "new"
+ },
+ "HezXmM3wUBffUu3o5FPvFhkk8FLSywoyWaURHrFK2jAZ": {
+  "first_price": 8.598971394395434e-06,
+  "first_seen": "2027-01-01T23:45:00+00:00",
+  "low_runs": 0,
+  "mint": "9VvhHQ6U9JzD3B1Qg2etRTym4g1bkoedmKqYR2xoJByi",
   "source": "new"
  },
  "Hhpw7BsLN9KvEL5AebXEWJmNegZzYKYPvfCdvYDaEgEE": {
@@ -786,7 +807,7 @@
  "J2GUZ6tfe3WLCjp2azTkatwch23gM9zmUwMV9ttkFqUz": {
   "first_price": 0.0581528607224913,
   "first_seen": "2027-01-01T22:30:00+00:00",
-  "low_runs": 0,
+  "low_runs": 1,
   "mint": "8SYWrLugc22hVXbnEUEVfcZZGCDfp3thvF4AfTf7pump",
   "source": "new"
  },
