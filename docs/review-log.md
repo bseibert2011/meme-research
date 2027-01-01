@@ -3,6 +3,21 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2026-12-31 (Thu) — health (deep review was crypto-bot)
+
+**Health.** Collect runs, last 24 h: 3 succeeded, 2 "cancelled" at the 5.5-hour hand-over as normal, 1 running and
+1 waiting. No failures. 101 `data:` commits in 24 h; **largest gap 16.7 min** (15:18 to 15:35 UTC). Helius: the month
+rolled over at midnight UTC, so January stands at 832 of 850,000 credits (collect only; `credits_seed.json` still
+says December, and the counter reads it as 0 for January, correct). Last pass (04:15 UTC): 0 Helius errors,
+0 GeckoTerminal errors, 0 failed or given-up transactions, nothing waiting for a retry, 124 coins tracked, 7 wallets.
+Tests: 56 passed. No seed run was started.
+
+**FOR RELEASE (still open, third night):** `.github/workflows/collect.yml` line 39 is unchanged: add `|| true` after
+`git rebase --abort 2>/dev/null`, and optionally a last `if: always()` step that starts the next run. Evidence as on
+Dec 28 and Dec 30 (gaps of 4 h 56 min and 2 h 47 min); no repeat tonight. No cost.
+
+**NEEDS BRANDON.** Nothing tonight.
+
 ## 2026-12-30 (Wed) — deep review: meme-research
 
 **Health.** Collect runs, last 24 h: 2 succeeded, 2 "cancelled" at the 5.5-hour hand-over as normal, 2 running or
