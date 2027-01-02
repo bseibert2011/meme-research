@@ -3,6 +3,21 @@
 Claude's nightly reviewer (set up Dec 13, 2026) checks this project for mistakes and blind spots, fixes clear bugs
 with tests and lists what needs Brandon. Newest first.
 
+## 2027-01-01 (Fri) — health (deep review was options-bot)
+
+**Health.** Collect runs, last 24 h: 3 succeeded, 4 "cancelled" at the 5.5-hour hand-over as normal, 1 running. No
+failures. **101 `data:` commits in 24 h; largest gap 15.4 min** (09:33 to 09:49 UTC). Helius: 5,767 of 850,000
+credits in January (collect only, about 4,900 a day). Last pass (04:15 UTC): 0 Helius errors, 0 GeckoTerminal errors,
+0 failed or given-up transactions, nothing waiting for a retry, 132 coins tracked, 7 wallets. Tests: 56 passed. No
+seed run was started.
+
+**FOR RELEASE (still open, fourth night):** `.github/workflows/collect.yml` line 39 is unchanged: add `|| true` after
+`git rebase --abort 2>/dev/null`, and optionally a last `if: always()` step that starts the next run. Evidence as on
+Dec 28 and Dec 30 (gaps of 4 h 56 min and 2 h 47 min); no repeat tonight. No cost. No agent has picked it up: the
+dev agent works only in crypto-bot (see tonight's crypto-bot log).
+
+**NEEDS BRANDON:** see tonight's crypto-bot log (who releases meme-research and options-bot fixes).
+
 ## 2026-12-31 (Thu) — health (deep review was crypto-bot)
 
 **Health.** Collect runs, last 24 h: 3 succeeded, 2 "cancelled" at the 5.5-hour hand-over as normal, 1 running and
